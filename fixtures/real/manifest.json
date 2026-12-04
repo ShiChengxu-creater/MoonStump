@@ -1,0 +1,18 @@
+{
+  "generator": "tools/prepare_datasets.py",
+  "statsmodels_version": "0.14.4",
+  "files": {
+    "co2_weekly.json": {
+      "bytes": 6630,
+      "sha256": "32f7d37405eab0e3311f24bb270b9e86906d0620c9f82146fcc9d15b6bc9ba9a"
+    },
+    "elnino_sst.json": {
+      "bytes": 17880,
+      "sha256": "640a658930052f8dbf218f75ff538e2bf04121c00bba52d8aa82aceba66c2f83"
+    },
+    "regime_benchmarks.json": {
+      "bytes": 6246,
+      "sha256": "7300ce9aba441e44dd23dee49b2455a511c397d422ac9e6f41aa47a790294638"
+    }
+  }
+}
