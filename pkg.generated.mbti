@@ -8,6 +8,8 @@ import {
 // Values
 pub fn distance_profile(Array[Double], Array[Double], config? : StumpConfig) -> DistanceProfile raise StumpError
 
+pub fn stump(Array[Double], Int, config? : StumpConfig) -> MatrixProfile raise StumpError
+
 // Errors
 pub(all) suberror StumpError {
   InvalidWindow(String)
@@ -30,6 +32,25 @@ pub fn DistanceProfile::nearest_index(Self) -> Int
 pub fn DistanceProfile::not_equal(Self, Self) -> Bool
 pub fn DistanceProfile::to_repr(Self) -> @debug.Repr
 pub fn DistanceProfile::valid_candidates(Self) -> Int
+
+pub struct MatrixProfile {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn MatrixProfile::equal(Self, Self) -> Bool
+pub fn MatrixProfile::evaluated_pairs(Self) -> Int64
+pub fn MatrixProfile::exclusion_zone(Self) -> Int
+pub fn MatrixProfile::flat_windows(Self) -> Int
+pub fn MatrixProfile::index(Self) -> Array[Int]
+pub fn MatrixProfile::left_index(Self) -> Array[Int]
+pub fn MatrixProfile::left_profile(Self) -> Array[Double]
+pub fn MatrixProfile::length(Self) -> Int
+pub fn MatrixProfile::not_equal(Self, Self) -> Bool
+pub fn MatrixProfile::profile(Self) -> Array[Double]
+pub fn MatrixProfile::right_index(Self) -> Array[Int]
+pub fn MatrixProfile::right_profile(Self) -> Array[Double]
+pub fn MatrixProfile::to_repr(Self) -> @debug.Repr
+pub fn MatrixProfile::valid_windows(Self) -> Int
+pub fn MatrixProfile::window_size(Self) -> Int
 
 pub struct SeriesStats {
   // private fields
