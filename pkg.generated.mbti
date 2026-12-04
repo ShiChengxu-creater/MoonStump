@@ -6,6 +6,7 @@ import {
 }
 
 // Values
+pub fn distance_profile(Array[Double], Array[Double], config? : StumpConfig) -> DistanceProfile raise StumpError
 
 // Errors
 pub(all) suberror StumpError {
@@ -18,6 +19,18 @@ pub fn StumpError::not_equal(Self, Self) -> Bool
 pub fn StumpError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct DistanceProfile {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn DistanceProfile::distances(Self) -> Array[Double]
+pub fn DistanceProfile::equal(Self, Self) -> Bool
+pub fn DistanceProfile::length(Self) -> Int
+pub fn DistanceProfile::nearest_distance(Self) -> Double
+pub fn DistanceProfile::nearest_index(Self) -> Int
+pub fn DistanceProfile::not_equal(Self, Self) -> Bool
+pub fn DistanceProfile::to_repr(Self) -> @debug.Repr
+pub fn DistanceProfile::valid_candidates(Self) -> Int
+
 pub struct SeriesStats {
   // private fields
 } derive(Eq, @debug.Debug)
