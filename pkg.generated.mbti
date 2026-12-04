@@ -135,6 +135,20 @@ pub fn SeriesStats::valid_window_count(Self) -> Int
 pub fn SeriesStats::values(Self) -> Array[Double]
 pub fn SeriesStats::window_size(Self) -> Int
 
+pub struct StepReport {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn StepReport::equal(Self, Self) -> Bool
+pub fn StepReport::evicted_repairs(Self) -> Int
+pub fn StepReport::latest_distance(Self) -> Double
+pub fn StepReport::latest_index(Self) -> Int
+pub fn StepReport::latest_left_distance(Self) -> Double
+pub fn StepReport::latest_left_index(Self) -> Int
+pub fn StepReport::not_equal(Self, Self) -> Bool
+pub fn StepReport::profile_length(Self) -> Int
+pub fn StepReport::step_count(Self) -> Int
+pub fn StepReport::to_repr(Self) -> @debug.Repr
+
 pub(all) enum StopReason {
   Completed
   TargetKReached
@@ -159,6 +173,20 @@ pub fn StumpConfig::resolve_exclusion_zone(Self, Int) -> Int raise StumpError
 pub fn StumpConfig::series_length_limit(Self) -> Int
 pub fn StumpConfig::sigma_threshold_value(Self) -> Double
 pub fn StumpConfig::to_repr(Self) -> @debug.Repr
+
+pub struct Stumpi {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn Stumpi::buffer(Self) -> Array[Double]
+pub fn Stumpi::egress(Self) -> Bool
+pub fn Stumpi::equal(Self, Self) -> Bool
+pub fn Stumpi::new(Array[Double], Int, egress? : Bool, config? : StumpConfig) -> Self raise StumpError
+pub fn Stumpi::not_equal(Self, Self) -> Bool
+pub fn Stumpi::snapshot(Self) -> MatrixProfile
+pub fn Stumpi::step_count(Self) -> Int
+pub fn Stumpi::to_repr(Self) -> @debug.Repr
+pub fn Stumpi::update(Self, Double) -> StepReport raise StumpError
+pub fn Stumpi::window_size(Self) -> Int
 
 // Type aliases
 
