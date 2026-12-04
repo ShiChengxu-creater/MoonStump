@@ -10,6 +10,8 @@ pub fn distance_profile(Array[Double], Array[Double], config? : StumpConfig) -> 
 
 pub fn stump(Array[Double], Int, config? : StumpConfig) -> MatrixProfile raise StumpError
 
+pub fn stump_ab(Array[Double], Array[Double], Int, config? : StumpConfig) -> AbMatrixProfile raise StumpError
+
 // Errors
 pub(all) suberror StumpError {
   InvalidWindow(String)
@@ -21,6 +23,23 @@ pub fn StumpError::not_equal(Self, Self) -> Bool
 pub fn StumpError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct AbMatrixProfile {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn AbMatrixProfile::equal(Self, Self) -> Bool
+pub fn AbMatrixProfile::evaluated_pairs(Self) -> Int64
+pub fn AbMatrixProfile::index_ab(Self) -> Array[Int]
+pub fn AbMatrixProfile::index_ba(Self) -> Array[Int]
+pub fn AbMatrixProfile::length_a(Self) -> Int
+pub fn AbMatrixProfile::length_b(Self) -> Int
+pub fn AbMatrixProfile::not_equal(Self, Self) -> Bool
+pub fn AbMatrixProfile::profile_ab(Self) -> Array[Double]
+pub fn AbMatrixProfile::profile_ba(Self) -> Array[Double]
+pub fn AbMatrixProfile::to_repr(Self) -> @debug.Repr
+pub fn AbMatrixProfile::valid_windows_a(Self) -> Int
+pub fn AbMatrixProfile::valid_windows_b(Self) -> Int
+pub fn AbMatrixProfile::window_size(Self) -> Int
+
 pub struct DistanceProfile {
   // private fields
 } derive(Eq, @debug.Debug)
