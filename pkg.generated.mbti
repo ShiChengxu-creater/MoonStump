@@ -1,0 +1,48 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ShiChengxu/moonstump"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+pub(all) suberror StumpError {
+  InvalidWindow(String)
+  InvalidArgument(String)
+  BudgetExceeded(String)
+} derive(Eq, @debug.Debug)
+pub fn StumpError::equal(Self, Self) -> Bool
+pub fn StumpError::not_equal(Self, Self) -> Bool
+pub fn StumpError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+pub(all) enum StopReason {
+  Completed
+  TargetKReached
+  ExhaustedCandidates
+} derive(Eq, @debug.Debug)
+pub fn StopReason::equal(Self, Self) -> Bool
+pub fn StopReason::not_equal(Self, Self) -> Bool
+pub fn StopReason::to_repr(Self) -> @debug.Repr
+
+pub struct StumpConfig {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn StumpConfig::check_series_budget(Self, Int, Int) -> Int raise StumpError
+pub fn StumpConfig::default() -> Self
+pub fn StumpConfig::equal(Self, Self) -> Bool
+pub fn StumpConfig::exclusion_zone_override(Self) -> Int?
+pub fn StumpConfig::history_window_limit(Self) -> Int
+pub fn StumpConfig::new(exclusion_zone? : Int?, sigma_threshold? : Double, max_series_length? : Int, max_pair_evaluations? : Int64, max_history_windows? : Int) -> Self raise StumpError
+pub fn StumpConfig::not_equal(Self, Self) -> Bool
+pub fn StumpConfig::pair_evaluation_limit(Self) -> Int64
+pub fn StumpConfig::resolve_exclusion_zone(Self, Int) -> Int raise StumpError
+pub fn StumpConfig::series_length_limit(Self) -> Int
+pub fn StumpConfig::sigma_threshold_value(Self) -> Double
+pub fn StumpConfig::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits
