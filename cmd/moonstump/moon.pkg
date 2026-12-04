@@ -1,0 +1,6 @@
+import {
+  "ShiChengxu/moonstump/exchange",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

@@ -1,0 +1,4 @@
+import {
+  "ShiChengxu/moonstump" @stump,
+  "moonbitlang/core/json",
+}
