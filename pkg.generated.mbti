@@ -8,6 +8,8 @@ import {
 // Values
 pub fn distance_profile(Array[Double], Array[Double], config? : StumpConfig) -> DistanceProfile raise StumpError
 
+pub fn fluss(Array[Int], Int, Int, excl_factor? : Int, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
+
 pub fn stump(Array[Double], Int, config? : StumpConfig) -> MatrixProfile raise StumpError
 
 pub fn stump_ab(Array[Double], Array[Double], Int, config? : StumpConfig) -> AbMatrixProfile raise StumpError
@@ -77,6 +79,19 @@ pub fn DistanceProfile::not_equal(Self, Self) -> Bool
 pub fn DistanceProfile::to_repr(Self) -> @debug.Repr
 pub fn DistanceProfile::valid_candidates(Self) -> Int
 
+pub struct FlussResult {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn FlussResult::arc_counts(Self) -> Array[Int]
+pub fn FlussResult::cac(Self) -> Array[Double]
+pub fn FlussResult::equal(Self, Self) -> Bool
+pub fn FlussResult::exclusion_zone(Self) -> Int
+pub fn FlussResult::ideal_arc_curve(Self) -> Array[Double]
+pub fn FlussResult::not_equal(Self, Self) -> Bool
+pub fn FlussResult::regime_locations(Self) -> Array[Int]
+pub fn FlussResult::stop_reason(Self) -> StopReason
+pub fn FlussResult::to_repr(Self) -> @debug.Repr
+
 pub struct MatrixProfile {
   // private fields
 } derive(Eq, @debug.Debug)
@@ -84,6 +99,7 @@ pub fn MatrixProfile::equal(Self, Self) -> Bool
 pub fn MatrixProfile::evaluated_pairs(Self) -> Int64
 pub fn MatrixProfile::exclusion_zone(Self) -> Int
 pub fn MatrixProfile::flat_windows(Self) -> Int
+pub fn MatrixProfile::fluss(Self, Int, subseq_len? : Int?, excl_factor? : Int, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
 pub fn MatrixProfile::index(Self) -> Array[Int]
 pub fn MatrixProfile::left_index(Self) -> Array[Int]
 pub fn MatrixProfile::left_profile(Self) -> Array[Double]
