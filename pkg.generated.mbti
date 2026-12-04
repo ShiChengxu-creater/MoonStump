@@ -18,6 +18,24 @@ pub fn StumpError::not_equal(Self, Self) -> Bool
 pub fn StumpError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct SeriesStats {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn SeriesStats::equal(Self, Self) -> Bool
+pub fn SeriesStats::flat_window_count(Self) -> Int
+pub fn SeriesStats::is_flat(Self, Int) -> Bool
+pub fn SeriesStats::is_valid(Self, Int) -> Bool
+pub fn SeriesStats::mean_at(Self, Int) -> Double
+pub fn SeriesStats::not_equal(Self, Self) -> Bool
+pub fn SeriesStats::prepare(Array[Double], Int, config? : StumpConfig) -> Self raise StumpError
+pub fn SeriesStats::profile_length(Self) -> Int
+pub fn SeriesStats::series_length(Self) -> Int
+pub fn SeriesStats::sigma_at(Self, Int) -> Double
+pub fn SeriesStats::to_repr(Self) -> @debug.Repr
+pub fn SeriesStats::valid_window_count(Self) -> Int
+pub fn SeriesStats::values(Self) -> Array[Double]
+pub fn SeriesStats::window_size(Self) -> Int
+
 pub(all) enum StopReason {
   Completed
   TargetKReached
