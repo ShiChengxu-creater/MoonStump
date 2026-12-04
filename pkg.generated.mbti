@@ -12,6 +12,10 @@ pub fn stump(Array[Double], Int, config? : StumpConfig) -> MatrixProfile raise S
 
 pub fn stump_ab(Array[Double], Array[Double], Int, config? : StumpConfig) -> AbMatrixProfile raise StumpError
 
+pub fn top_discords(MatrixProfile, Int, min_separation? : Int?) -> DiscordReport raise StumpError
+
+pub fn top_motifs(MatrixProfile, Array[Double], Int, max_distance? : Double, max_matches? : Int, radius_ratio? : Double, config? : StumpConfig) -> MotifReport raise StumpError
+
 // Errors
 pub(all) suberror StumpError {
   InvalidWindow(String)
@@ -39,6 +43,27 @@ pub fn AbMatrixProfile::to_repr(Self) -> @debug.Repr
 pub fn AbMatrixProfile::valid_windows_a(Self) -> Int
 pub fn AbMatrixProfile::valid_windows_b(Self) -> Int
 pub fn AbMatrixProfile::window_size(Self) -> Int
+
+pub struct DiscordItem {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn DiscordItem::distance(Self) -> Double
+pub fn DiscordItem::equal(Self, Self) -> Bool
+pub fn DiscordItem::index(Self) -> Int
+pub fn DiscordItem::nearest_neighbor_index(Self) -> Int
+pub fn DiscordItem::not_equal(Self, Self) -> Bool
+pub fn DiscordItem::to_repr(Self) -> @debug.Repr
+
+pub struct DiscordReport {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn DiscordReport::discords(Self) -> Array[DiscordItem]
+pub fn DiscordReport::equal(Self, Self) -> Bool
+pub fn DiscordReport::exclusion_zone(Self) -> Int
+pub fn DiscordReport::not_equal(Self, Self) -> Bool
+pub fn DiscordReport::skipped_invalid(Self) -> Int
+pub fn DiscordReport::stop_reason(Self) -> StopReason
+pub fn DiscordReport::to_repr(Self) -> @debug.Repr
 
 pub struct DistanceProfile {
   // private fields
@@ -70,6 +95,27 @@ pub fn MatrixProfile::right_profile(Self) -> Array[Double]
 pub fn MatrixProfile::to_repr(Self) -> @debug.Repr
 pub fn MatrixProfile::valid_windows(Self) -> Int
 pub fn MatrixProfile::window_size(Self) -> Int
+
+pub struct MotifGroup {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn MotifGroup::distance(Self) -> Double
+pub fn MotifGroup::equal(Self, Self) -> Bool
+pub fn MotifGroup::not_equal(Self, Self) -> Bool
+pub fn MotifGroup::occurrence_distances(Self) -> Array[Double]
+pub fn MotifGroup::occurrences(Self) -> Array[Int]
+pub fn MotifGroup::primary_pair(Self) -> (Int, Int)
+pub fn MotifGroup::to_repr(Self) -> @debug.Repr
+
+pub struct MotifReport {
+  // private fields
+} derive(Eq, @debug.Debug)
+pub fn MotifReport::equal(Self, Self) -> Bool
+pub fn MotifReport::exclusion_zone(Self) -> Int
+pub fn MotifReport::motifs(Self) -> Array[MotifGroup]
+pub fn MotifReport::not_equal(Self, Self) -> Bool
+pub fn MotifReport::stop_reason(Self) -> StopReason
+pub fn MotifReport::to_repr(Self) -> @debug.Repr
 
 pub struct SeriesStats {
   // private fields
