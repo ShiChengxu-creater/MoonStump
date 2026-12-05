@@ -54,13 +54,14 @@ test "batch matrix profile mining and regime segmentation" {
 
 ```moonbit
 test "streaming Stumpi with bounded sliding window" {
-  let warmup = [1.0, 3.0, 2.0, 5.0, 0.0, -1.0, 2.0, 4.0, 1.0]
+  let warmup = [9.0, 8.0, 7.0, 1.0, 3.0, 2.0, 5.0, 0.0, -1.0, 2.0, 4.0, 1.0]
   let stream = @stump.Stumpi::new(warmup, 4, egress=true)
   let step1 = stream.update(3.0)
   let step2 = stream.update(2.0)
   let step3 = stream.update(5.0)
-  assert_eq(step1.profile_length(), 6)
-  assert_eq(step2.profile_length(), 6)
+  assert_eq(step1.profile_length(), 9)
+  assert_eq(step2.profile_length(), 9)
+  assert_eq(step3.latest_left_index(), 0)
   assert_true(step3.latest_left_distance() <= 1.0e-7)
 }
 ```
