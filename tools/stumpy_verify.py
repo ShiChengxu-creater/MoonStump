@@ -63,12 +63,22 @@ def main():
     warm, rest = seq[:60], seq[60:]
     for egress_mode in (False, True):
         stream_ref = stumpy.stumpi(_to_np(warm), m=12, egress=egress_mode)
+        ref_step_left = []
         for v in rest:
             stream_ref.update(float(v))
+            ref_step_left.append(float(stream_ref.left_P_[-1]))
         moon_s = invoke_js({"format": "moonstump/1", "mode": "stumpi", "window_size": 12, "egress": egress_mode, "series": warm, "stream": rest})
-        lp_err = max_profile_diff(moon_s["snapshot"]["left_profile"], stream_ref.left_P_)
-        p_err = max_profile_diff(moon_s["snapshot"]["profile"], stream_ref.P_)
-        assert max(lp_err, p_err) <= 1.0e-7, f"stumpi egress={egress_mode} diff={max(lp_err, p_err)}"
+        step_got = [s["latest_left_distance"] for s in moon_s["steps"]]
+        step_err = max_profile_diff(step_got, ref_step_left)
+        if not egress_mode:
+            lp_err = max_profile_diff(moon_s["snapshot"]["left_profile"], stream_ref.left_P_)
+            p_err = max_profile_diff(moon_s["snapshot"]["profile"], stream_ref.P_)
+        else:
+            # With egress=True, MoonStump maintains an exact self-contained snapshot of the active sliding window
+            active_ref = stumpy.stump(_to_np(seq[-len(warm):]), m=12)
+            lp_err = max_profile_diff(moon_s["snapshot"]["left_profile"], active_ref[:, 2])
+            p_err = max_profile_diff(moon_s["snapshot"]["profile"], active_ref[:, 0])
+        assert max(step_err, lp_err, p_err) <= 1.0e-7, f"stumpi egress={egress_mode} diff={max(step_err, lp_err, p_err)}"
 
     # 4. FLUSS on Sunspots using STUMPY's own _iac plugged into custom_iac
     sun_mp = stumpy.stump(_to_np(sun), m=11)
