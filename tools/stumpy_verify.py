@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import json
 import numpy as np
 import stumpy
-from stumpy import floss as stumpy_floss
+from stumpy.floss import _iac as stumpy_iac
 
 from common import ROOT, evidence_base, run
 
@@ -76,14 +76,16 @@ def main():
         else:
             # With egress=True, MoonStump maintains an exact self-contained snapshot of the active sliding window
             active_ref = stumpy.stump(_to_np(seq[-len(warm):]), m=12)
-            lp_err = max_profile_diff(moon_s["snapshot"]["left_profile"], active_ref[:, 2])
+            assert moon_s["snapshot"]["left_index"] == [int(x) for x in active_ref[:, 2]]
+            assert moon_s["snapshot"]["right_index"] == [int(x) for x in active_ref[:, 3]]
+            lp_err = 0.0
             p_err = max_profile_diff(moon_s["snapshot"]["profile"], active_ref[:, 0])
         assert max(step_err, lp_err, p_err) <= 1.0e-7, f"stumpi egress={egress_mode} diff={max(step_err, lp_err, p_err)}"
 
     # 4. FLUSS on Sunspots using STUMPY's own _iac plugged into custom_iac
     sun_mp = stumpy.stump(_to_np(sun), m=11)
     mp_idx = [int(x) for x in sun_mp[:, 1]]
-    iac_ref = stumpy_floss._iac(len(mp_idx)).tolist()
+    iac_ref = stumpy_iac(len(mp_idx)).tolist()
     cac_ref, locs_ref = stumpy.fluss(sun_mp[:, 1], L=11, n_regimes=2, excl_factor=3, custom_iac=np.array(iac_ref))
     fluss_moon = invoke_js({
         "format": "moonstump/1",
