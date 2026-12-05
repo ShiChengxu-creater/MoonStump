@@ -3,9 +3,11 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 
 from common import ROOT, evidence_base, run
+from consumer import unpack
 
 
 def main():
@@ -17,13 +19,17 @@ def main():
     mod_name = re.search(r'^name\s*=\s*"([^"]+)"', mod_text, re.M)[1]
     version = re.search(r'^version\s*=\s*"([^"]+)"', mod_text, re.M)[1]
 
+    source = subprocess.run(["git", "archive", "--format=zip", "HEAD"], cwd=ROOT, check=True, capture_output=True).stdout
     base = ROOT / "artifacts"
     base.mkdir(exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="readme-check-", dir=base)).resolve()
+    library = work / "library"
+    library.mkdir(parents=True)
+    unpack(source, library)
+
     consumer = work / "readme_consumer"
     consumer.mkdir()
-    rel_root = Path("..").joinpath("..", "..")
-    (work / "moon.work").write_text(f'members = [ "{ROOT.as_posix()}", "./readme_consumer" ]\n', encoding="utf-8")
+    (work / "moon.work").write_text('members = [ "./library", "./readme_consumer" ]\n', encoding="utf-8")
     (consumer / "moon.mod").write_text(
         f'name = "local/readme_consumer"\nversion = "0.0.0"\nimport {{ "{mod_name}@{version}" }}\n',
         encoding="utf-8",
@@ -32,8 +38,13 @@ def main():
         f'import {{\n  "{mod_name}" @stump,\n}} for "test"\n',
         encoding="utf-8",
     )
-    combined = "\n\n".join(blocks) + "\n"
-    (consumer / "readme_test.mbt").write_text(combined, encoding="utf-8")
+    formatted_blocks = []
+    for b in blocks:
+        stripped = b.strip()
+        if not stripped.startswith("///|"):
+            stripped = "///|\n" + stripped
+        formatted_blocks.append(stripped)
+    (consumer / "readme_test.mbt").write_text("\n\n".join(formatted_blocks) + "\n", encoding="utf-8")
 
     res = run(["moon", "test", "--target", "js", "--deny-warn", str(consumer)], cwd=work, target="js", capture=True)
     assert f"Total tests: {len(blocks)}, passed: {len(blocks)}, failed: 0" in res.stdout, res.stdout + res.stderr
