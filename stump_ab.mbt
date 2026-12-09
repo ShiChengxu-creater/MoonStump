@@ -20,12 +20,20 @@ pub extend AbMatrixProfile with @debug.Debug::{to_repr}
 ///|
 fn eval_ab_diagonal(
   series_a : Array[Double],
-  stats_a : SeriesStats,
+  valid_a : Array[Bool],
+  flat_a : Array[Bool],
+  means_a_hi : Array[Double],
+  means_a_lo : Array[Double],
+  sigmas_a : Array[Double],
   df_a : Array[Double],
   dg_a : Array[Double],
   ok_a : Array[Bool],
   series_b : Array[Double],
-  stats_b : SeriesStats,
+  valid_b : Array[Bool],
+  flat_b : Array[Bool],
+  means_b_hi : Array[Double],
+  means_b_lo : Array[Double],
+  sigmas_b : Array[Double],
   df_b : Array[Double],
   dg_b : Array[Double],
   ok_b : Array[Bool],
@@ -34,10 +42,9 @@ fn eval_ab_diagonal(
   diag_len : Int,
   window_size : Int,
   m_f : Double,
-  sqrt_m : Double,
-  profile_ab : Array[Double],
+  corr_ab : Array[Double],
   index_ab : Array[Int],
-  profile_ba : Array[Double],
+  corr_ba : Array[Double],
   index_ba : Array[Int],
 ) -> Int64 {
   let reanchor_period = 256
@@ -49,20 +56,23 @@ fn eval_ab_diagonal(
   while step < diag_len {
     let i = start_i + step
     let j = start_j + step
-    if !stats_a.is_valid(i) || !stats_b.is_valid(j) {
+    if !valid_a[i] || !valid_b[j] {
       have_cov = false
       step += 1
       continue
     }
     evaluated += 1L
-    let flat_i = stats_a.is_flat(i)
-    let flat_j = stats_b.is_flat(j)
-    let dist = if flat_i || flat_j {
+    let flat_i = flat_a[i]
+    let flat_j = flat_b[j]
+    let corr = if flat_i && flat_j {
       have_cov = false
-      z_dist_from_cov(0.0, m_f, sqrt_m, flat_i, 0.0, flat_j, 0.0)
+      1.0
+    } else if flat_i || flat_j {
+      have_cov = false
+      0.5
     } else {
-      let sigma_i = stats_a.sigma_at(i)
-      let sigma_j = stats_b.sigma_at(j)
+      let sigma_i = sigmas_a[i]
+      let sigma_j = sigmas_b[j]
       if !have_cov ||
         steps_since_anchor >= reanchor_period ||
         step == 0 ||
@@ -71,12 +81,12 @@ fn eval_ab_diagonal(
         cov = direct_centered_cov(
           series_a,
           i,
-          stats_a.means[i],
-          stats_a.means_lo[i],
+          means_a_hi[i],
+          means_a_lo[i],
           series_b,
           j,
-          stats_b.means[j],
-          stats_b.means_lo[j],
+          means_b_hi[j],
+          means_b_lo[j],
           window_size,
         )
         have_cov = true
@@ -89,12 +99,12 @@ fn eval_ab_diagonal(
           cov = direct_centered_cov(
             series_a,
             i,
-            stats_a.means[i],
-            stats_a.means_lo[i],
+            means_a_hi[i],
+            means_a_lo[i],
             series_b,
             j,
-            stats_b.means[j],
-            stats_b.means_lo[j],
+            means_b_hi[j],
+            means_b_lo[j],
             window_size,
           )
           steps_since_anchor = 0
@@ -103,10 +113,22 @@ fn eval_ab_diagonal(
           steps_since_anchor += 1
         }
       }
-      z_dist_from_cov(cov, m_f, sqrt_m, false, sigma_i, false, sigma_j)
+      let denom = m_f * sigma_i * sigma_j
+      if denom <= 0.0 {
+        0.5
+      } else {
+        let raw = cov / denom
+        if raw > 1.0 {
+          1.0
+        } else if raw < -1.0 {
+          -1.0
+        } else {
+          raw
+        }
+      }
     }
-    update_neighbor(profile_ab, index_ab, i, dist, j)
-    update_neighbor(profile_ba, index_ba, j, dist, i)
+    update_max_corr(corr_ab, index_ab, i, corr, j)
+    update_max_corr(corr_ba, index_ba, j, corr, i)
     step += 1
   }
   evaluated
@@ -135,34 +157,94 @@ pub fn stump_ab(
   let (df_a, dg_a, ok_a) = prepare_mpx_deltas(series_a, stats_a)
   let (df_b, dg_b, ok_b) = prepare_mpx_deltas(series_b, stats_b)
 
-  let inf = 1.0 / 0.0
-  let profile_ab = Array::make(l_a, inf)
+  let corr_ab = Array::make(l_a, -2.0)
   let index_ab = Array::make(l_a, -1)
-  let profile_ba = Array::make(l_b, inf)
+  let corr_ba = Array::make(l_b, -2.0)
   let index_ba = Array::make(l_b, -1)
 
   let m_f = window_size.to_double()
-  let sqrt_m = m_f.sqrt()
   let mut total_eval = 0L
 
-  // Main and upper diagonals starting at (0, j0)
   for j0 in 0..<l_b {
     let rem_b = l_b - j0
     let diag_len = if l_a < rem_b { l_a } else { rem_b }
     total_eval += eval_ab_diagonal(
-      series_a, stats_a, df_a, dg_a, ok_a, series_b, stats_b, df_b, dg_b, ok_b, 0,
-      j0, diag_len, window_size, m_f, sqrt_m, profile_ab, index_ab, profile_ba, index_ba,
+      series_a,
+      stats_a.valid,
+      stats_a.flat,
+      stats_a.means,
+      stats_a.means_lo,
+      stats_a.sigmas,
+      df_a,
+      dg_a,
+      ok_a,
+      series_b,
+      stats_b.valid,
+      stats_b.flat,
+      stats_b.means,
+      stats_b.means_lo,
+      stats_b.sigmas,
+      df_b,
+      dg_b,
+      ok_b,
+      0,
+      j0,
+      diag_len,
+      window_size,
+      m_f,
+      corr_ab,
+      index_ab,
+      corr_ba,
+      index_ba,
     )
   }
 
-  // Lower diagonals starting at (i0, 0) for i0 >= 1
   for i0 in 1..<l_a {
     let rem_a = l_a - i0
     let diag_len = if rem_a < l_b { rem_a } else { l_b }
     total_eval += eval_ab_diagonal(
-      series_a, stats_a, df_a, dg_a, ok_a, series_b, stats_b, df_b, dg_b, ok_b, i0,
-      0, diag_len, window_size, m_f, sqrt_m, profile_ab, index_ab, profile_ba, index_ba,
+      series_a,
+      stats_a.valid,
+      stats_a.flat,
+      stats_a.means,
+      stats_a.means_lo,
+      stats_a.sigmas,
+      df_a,
+      dg_a,
+      ok_a,
+      series_b,
+      stats_b.valid,
+      stats_b.flat,
+      stats_b.means,
+      stats_b.means_lo,
+      stats_b.sigmas,
+      df_b,
+      dg_b,
+      ok_b,
+      i0,
+      0,
+      diag_len,
+      window_size,
+      m_f,
+      corr_ab,
+      index_ab,
+      corr_ba,
+      index_ba,
     )
+  }
+
+  let inf = 1.0 / 0.0
+  let profile_ab = Array::make(l_a, inf)
+  for i in 0..<l_a {
+    if index_ab[i] >= 0 {
+      profile_ab[i] = corr_to_z_dist(corr_ab[i], m_f)
+    }
+  }
+  let profile_ba = Array::make(l_b, inf)
+  for j in 0..<l_b {
+    if index_ba[j] >= 0 {
+      profile_ba[j] = corr_to_z_dist(corr_ba[j], m_f)
+    }
   }
 
   {

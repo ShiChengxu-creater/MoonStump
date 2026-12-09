@@ -38,6 +38,33 @@ fn update_neighbor(
 }
 
 ///|
+fn update_max_corr(
+  best_corr : Array[Double],
+  best_idx : Array[Int],
+  slot : Int,
+  cand_corr : Double,
+  cand_idx : Int,
+) -> Unit {
+  let cur_c = best_corr[slot]
+  let cur_i = best_idx[slot]
+  if cand_corr > cur_c ||
+    (cand_corr == cur_c && (cur_i < 0 || cand_idx < cur_i)) {
+    best_corr[slot] = cand_corr
+    best_idx[slot] = cand_idx
+  }
+}
+
+///|
+fn corr_to_z_dist(corr : Double, m_f : Double) -> Double {
+  let sq = 2.0 * m_f * (1.0 - corr)
+  if sq <= 0.0 {
+    0.0
+  } else {
+    sq.sqrt()
+  }
+}
+
+///|
 fn direct_centered_cov(
   a : Array[Double],
   i : Int,
@@ -73,10 +100,11 @@ fn prepare_mpx_deltas(
   let df = Array::make(step_len, 0.0)
   let dg = Array::make(step_len, 0.0)
   let step_ok = Array::make(step_len, false)
+  let valid = stats.valid
   let means_hi = stats.means
   let means_lo = stats.means_lo
   for i in 0..<step_len {
-    if stats.valid[i] && stats.valid[i + 1] {
+    if valid[i] && valid[i + 1] {
       let incoming = series[i + m]
       let outgoing = series[i]
       df[i] = 0.5 * (incoming - outgoing)
@@ -92,6 +120,7 @@ fn prepare_mpx_deltas(
 
 ///|
 /// Compute the exact self-join Matrix Profile (global, left, and right) via MPX diagonal recurrence.
+/// Tracks maximum correlation inside the O(l^2) loop and defers sqrt / global merging to an O(l) pass.
 pub fn stump(
   series : Array[Double],
   window_size : Int,
@@ -113,16 +142,18 @@ pub fn stump(
 
   let stats = SeriesStats::prepare(series, window_size, config~)
   let (df, dg, step_ok) = prepare_mpx_deltas(series, stats)
-  let inf = 1.0 / 0.0
-  let profile = Array::make(l, inf)
-  let index = Array::make(l, -1)
-  let left_profile = Array::make(l, inf)
+  let valid = stats.valid
+  let flat = stats.flat
+  let means_hi = stats.means
+  let means_lo = stats.means_lo
+  let sigmas = stats.sigmas
+
+  let left_corr = Array::make(l, -2.0)
   let left_index = Array::make(l, -1)
-  let right_profile = Array::make(l, inf)
+  let right_corr = Array::make(l, -2.0)
   let right_index = Array::make(l, -1)
 
   let m_f = window_size.to_double()
-  let sqrt_m = m_f.sqrt()
   let mut evaluated = 0L
   let reanchor_period = 256
 
@@ -135,20 +166,23 @@ pub fn stump(
     let mut i = 0
     while i < max_i {
       let j = i + lag
-      if !stats.is_valid(i) || !stats.is_valid(j) {
+      if !valid[i] || !valid[j] {
         have_cov = false
         i += 1
         continue
       }
       evaluated += 1L
-      let flat_i = stats.is_flat(i)
-      let flat_j = stats.is_flat(j)
-      let dist = if flat_i || flat_j {
+      let flat_i = flat[i]
+      let flat_j = flat[j]
+      let corr = if flat_i && flat_j {
         have_cov = false
-        z_dist_from_cov(0.0, m_f, sqrt_m, flat_i, 0.0, flat_j, 0.0)
+        1.0
+      } else if flat_i || flat_j {
+        have_cov = false
+        0.5
       } else {
-        let sigma_i = stats.sigma_at(i)
-        let sigma_j = stats.sigma_at(j)
+        let sigma_i = sigmas[i]
+        let sigma_j = sigmas[j]
         if !have_cov ||
           steps_since_anchor >= reanchor_period ||
           i == 0 ||
@@ -157,12 +191,12 @@ pub fn stump(
           cov = direct_centered_cov(
             series,
             i,
-            stats.means[i],
-            stats.means_lo[i],
+            means_hi[i],
+            means_lo[i],
             series,
             j,
-            stats.means[j],
-            stats.means_lo[j],
+            means_hi[j],
+            means_lo[j],
             window_size,
           )
           have_cov = true
@@ -175,12 +209,12 @@ pub fn stump(
             cov = direct_centered_cov(
               series,
               i,
-              stats.means[i],
-              stats.means_lo[i],
+              means_hi[i],
+              means_lo[i],
               series,
               j,
-              stats.means[j],
-              stats.means_lo[j],
+              means_hi[j],
+              means_lo[j],
               window_size,
             )
             steps_since_anchor = 0
@@ -189,16 +223,43 @@ pub fn stump(
             steps_since_anchor += 1
           }
         }
-        z_dist_from_cov(cov, m_f, sqrt_m, false, sigma_i, false, sigma_j)
+        let denom = m_f * sigma_i * sigma_j
+        if denom <= 0.0 {
+          0.5
+        } else {
+          let raw = cov / denom
+          if raw > 1.0 {
+            1.0
+          } else if raw < -1.0 {
+            -1.0
+          } else {
+            raw
+          }
+        }
       }
       // j > i: j is to the right of i, i is to the left of j
-      update_neighbor(right_profile, right_index, i, dist, j)
-      update_neighbor(left_profile, left_index, j, dist, i)
-      update_neighbor(profile, index, i, dist, j)
-      update_neighbor(profile, index, j, dist, i)
+      update_max_corr(right_corr, right_index, i, corr, j)
+      update_max_corr(left_corr, left_index, j, corr, i)
       i += 1
     }
     lag += 1
+  }
+
+  let inf = 1.0 / 0.0
+  let profile = Array::make(l, inf)
+  let index = Array::make(l, -1)
+  let left_profile = Array::make(l, inf)
+  let right_profile = Array::make(l, inf)
+  for u in 0..<l {
+    if left_index[u] >= 0 {
+      left_profile[u] = corr_to_z_dist(left_corr[u], m_f)
+    }
+    if right_index[u] >= 0 {
+      right_profile[u] = corr_to_z_dist(right_corr[u], m_f)
+    }
+    sync_global_slot(
+      profile, index, left_profile, left_index, right_profile, right_index, u,
+    )
   }
 
   {
