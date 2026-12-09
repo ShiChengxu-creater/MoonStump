@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.1.0 (2026-12-04)
+## 0.1.0 (2026-12-10)
 
 - Add `StumpConfig`, `StumpError`, and `StopReason` with pre-allocation 64-bit pair-evaluation and history-window budgets.
-- Add `SeriesStats::prepare` using anchored chunked Chan-Welford $O(n)$ sliding moments with `1e9` DC-offset immunity, zero spike contamination, and `NaN` window isolation.
-- Add `distance_profile` (`MASS`) exact Z-normalized query distance profile with deterministic flat-window (`0.0` / `sqrt(m)`) conventions.
-- Add `stump` (MPX diagonal recurrence batch Self-Join outputting global, causal left, and right Matrix Profiles) and `stump_ab` (bidirectional cross-series AB-Join).
+- Add `SeriesStats::prepare` using anchored chunked Chan-Welford $O(n)$ sliding moments with Knuth `TwoSum` compensated double-double window means (`1e8`–`1e9` DC-offset immunity, zero spike-exit contamination, and strict `NaN` window isolation; Issue #1 / PR #2).
+- Add `distance_profile` (`MASS`) exact Z-normalized query distance profile with deterministic flat-window (`0.0` / $\sqrt{m}$) conventions.
+- Add `stump` (MPX diagonal recurrence batch Self-Join outputting global, causal left, and right Matrix Profiles) and `stump_ab` (bidirectional cross-series AB-Join) with dynamic condition-number re-anchoring ($\kappa > 64$) and correlation-tracked hot loops (`-26.0%` median wall time on `batch_4096_m32`; Issue #3 / PR #4).
 - Add `top_motifs` and `top_discords` with exclusion-zone masking, `skipped_invalid` reporting, and explicit `ExhaustedCandidates` termination.
-- Add `Stumpi` online incremental streaming supporting both growing history (`egress = false`) and fixed-capacity sliding windows (`egress = true`) with evicted-reference repair and snapshot-preserving error handling.
+- Add `Stumpi` online incremental streaming supporting both growing history (`egress = false`) and zero-allocation in-place fixed-capacity sliding windows (`egress = true`) with evicted-reference repair and snapshot-preserving error handling (Issue #3 / PR #4).
 - Add `fluss` semantic regime segmentation using $O(l)$ prefix-difference Corrected Arc Crossings (`CAC`) and optional `custom_iac` baseline support.
-- Add `ShiChengxu/moonstump/exchange` JSON job runner, Node.js file CLI (`tools/moonstump.mjs`), three public-domain real-dataset examples (`co2_seasonality`, `elnino_stream`, `sunspots_regime`), independent NumPy + upstream `STUMPY` differential verifiers, and `git archive` / `moon package` ZIP external consumer tests.
+- Add `ShiChengxu/moonstump/exchange` JSON job runner (`moonstump/1`), thin Node.js file CLI (`tools/moonstump.mjs`), three public-domain real-dataset examples (`co2_seasonality`, `elnino_stream`, `sunspots_regime`) and matching CLI job fixtures (`examples/data/`).
+- Add full verification suite: 21 core/stress/exchange tests per target (`wasm-gc`, `js`, `native`), independent NumPy + upstream `STUMPY` differential verifiers, `git archive` + `moon package` ZIP external consumers, 20-case release boundary audit (`tools/release_check.py`), OS peak RSS paired performance comparator (`tools/compare_performance.py`), and standalone registry consumer verifier (`tools/registry_consumer.py`).

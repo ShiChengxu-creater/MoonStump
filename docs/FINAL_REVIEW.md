@@ -1,0 +1,60 @@
+# Final-Review Scope, Evidence, and Reproduction
+
+Prepared 2026-12-10 for the December 2026 MoonBit Hackathon final acceptance of **`MoonStump`** (`ShiChengxu/moonstump`).
+
+## 1. Delivered Scope and Explicit Non-Goals
+
+`MoonStump` implements the complete declared one-dimensional continuous time-series Matrix Profile core in pure MoonBit with zero external runtime FFI dependencies across `wasm-gc`, `js`, and `native`:
+
+- **C1 — Cancellation-Safe Sliding Statistics & Query Distance Profile (`SeriesStats`, `distance_profile`)**: Anchored chunked Chan-Welford $O(n)$ sliding moments with Knuth `TwoSum` compensated double-double window means (`1e8`–`1e9` DC-offset immunity and zero spike-exit contamination), strict `NaN`/`±Infinity` window isolation, and deterministic flat-window conventions (`0.0` for flat-vs-flat, $\sqrt{m}$ for flat-vs-non-flat).
+- **C2 — Batch Self-Join & Cross-Series AB-Join (`stump`, `stump_ab`)**: FFT-free MPX diagonal centered cross-covariance recurrence with dynamic condition-number re-anchoring ($\kappa > 64$) and correlation-tracked hot loops, outputting global, causal left, and right self-join profiles as well as asymmetric bidirectional AB-joins.
+- **C3 — Exclusion-Zone Motif & Discord Mining (`top_motifs`, `top_discords`)**: Non-overlapping Top-K motif groups and Top-K shape anomalies skipping `NaN`-invalidated windows (`skipped_invalid`) with explicit `StopReason` (`TargetKReached` vs `ExhaustedCandidates`).
+- **C4 — Online Incremental Streaming (`Stumpi`)**: Real-time $O(l)$ append updates supporting both growing history (`egress = false`) and zero-allocation in-place fixed-capacity sliding windows (`egress = true`) with evicted nearest-neighbor repair and snapshot-preserving transactional budget enforcement.
+- **C5 — Semantic Regime Segmentation (`fluss`)**: $O(l)$ prefix-difference Corrected Arc Crossings (`CAC`) with exact combinatorial parabolic baseline plus optional `custom_iac`.
+- **C6 — JSON Exchange Protocol, CLI, Real-Dataset Examples, and Multi-Backend Packaging**: `ShiChengxu/moonstump/exchange` (`moonstump/1`), thin Node.js file adapter (`tools/moonstump.mjs`), three portable real-dataset examples, and clean `moon package` distribution.
+
+**Explicit Non-Goals (Not Part of `0.1.0`)**: Multi-dimensional `mstump`, pan-matrix profiles across varying window lengths, DTW, GPU/multithreaded execution, deep-learning forecasting, GUI front-ends, and automatic `NaN` imputation. Formal contest proposals and organizer correspondence are maintained outside this public repository.
+
+## 2. Deliverables and Verification Matrix
+
+| Deliverable | Verification / Inspection Artifact |
+| --- | --- |
+| Pure MoonBit core & public error/budget contracts | Root `.mbt` files (`types`, `stats`, `mass`, `stump`, `stump_ab`, `mining`, `stumpi`, `fluss`), `pkg.generated.mbti`; zero external runtime dependencies |
+| Core, stress, ownership & exchange tests | 21 tests per target (`wasm-gc`, `js`, `native`) under `--deny-warn`, including `stress_test.mbt` (seeded pathologies, `1e8` DC offset, `1e11` spike exit, 120-step streaming, snapshot preservation, output ownership) and `exchange/job_test.mbt` |
+| Three portable real-dataset examples | `examples/co2_seasonality` (NOAA Mauna Loa $\text{CO}_2$, 59 real `NaN`s), `examples/elnino_stream` (NOAA Pacific SST 1950–2010), `examples/sunspots_regime` (SIDC Sunspots 1700–2008); exact outputs verified by `tools/verify.py` on all 3 targets |
+| Independent & upstream reference oracles | `tools/reference.py` (independent NumPy brute-force oracle + 3 deliberate output-corruption negative checks) and `tools/stumpy_verify.py` (upstream `stumpy 1.14.1` differential check) |
+| External package & README consumers | `tools/consumer.py` (`git archive` snapshot + actual `moon package` ZIP, 6 tests per target across all 3 targets) and `tools/readme_check.py` (compiles and executes both `README.md` fenced `moonbit` blocks) |
+| CLI host & release boundary audit | `tools/cli_check.py` (13 Unicode/space path, 16 MiB cap, nesting depth, `wx` no-overwrite, exit code checks) and `tools/release_check.py` (3 deterministic committed real-data CLI jobs in `examples/data/` + 20 invalid-job rejections) |
+| Paired optimization & OS RSS measurements | [SCALE.md](SCALE.md), `tools/benchmark.py`, and `tools/compare_performance.py` (Issue #3 / PR #4 vs baseline `64d48c7`: `-26.0%` wall time on `batch_4096_m32` with `0.0` profile diff; lower RSS on long `egress = true` streams) |
+| Continuous Integration | `.github/workflows/ci.yml`: Linux `native`, `js` (including `stumpy_verify.py`, `release_check.py`, `benchmark.py`, `compare_performance.py --smoke`), `wasm-gc`, and Windows `native` (including `cli_check.py`, `release_check.py`, `compare_performance.py --smoke`) |
+| Registry release verification | [REGISTRY_RELEASE.md](REGISTRY_RELEASE.md) and `tools/registry_consumer.py` (standalone directory with no `moon.work`, `moon view` checksum check, LF-normalized production source diff, 3-target consumer + README verification) |
+| Licensing & provenance | Apache-2.0 (`LICENSE`), public-domain dataset manifest (`fixtures/real/manifest.json`), [THIRD_PARTY.md](../THIRD_PARTY.md), [AI_USAGE.md](../AI_USAGE.md) |
+
+## 3. Reproduction Commands
+
+Use the pinned compiler (`moonc v0.10.14+7d59c7ec9`), Python `3.12+`, and Node `22+`. Native Windows builds require an MSVC x64 toolchain. Run from a clean Git checkout:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python tools/verify.py --target wasm-gc
+python tools/verify.py --target js
+python tools/verify.py --target native
+python -m pip install -r requirements-reference.txt
+python tools/stumpy_verify.py
+python tools/benchmark.py --sizes 256,1024,4096 --repeats 3 --include-stream
+python tools/compare_performance.py --baseline 64d48c7 --repeats 3
+```
+
+Every verification script writes machine-readable JSON reports under ignored `artifacts/`; check `source_commit` and `source_dirty` before citing local artifacts.
+
+## 4. Known Numerical and Measurement Caveats
+
+- **Zero-distance conditioning**: Near perfect linear correlation ($\rho \to 1$), $\sqrt{2m(1-\rho)}$ has infinite derivative at $\rho = 1$, amplifying a 1-ULP ($\approx 2.22 \times 10^{-16}$) rounding difference to $\sim 4 \times 10^{-8}$ in Euclidean distance; non-zero distances agree with exact NumPy references to `< 1e-13` (see [NUMERICS.md](NUMERICS.md)).
+- **Scope of stress tests**: `stress_test.mbt` verifies targeted numerical pathologies, budget rejections, output-array ownership, and 120-step streaming parity against batch `stump`; it is empirical regression testing rather than a formal proof over all IEEE-754 inputs.
+- **Process timing and memory counters**: `tools/benchmark.py` and `tools/compare_performance.py` spawn fresh Node.js CLI processes and sample OS counters (`PeakWorkingSetSize` on Windows, `/proc/<pid>/status` `VmHWM` on Linux) every `10 ms`. Measurements are lower bounds of process peak memory including Node.js startup (~`0.08 s`, ~`50 MiB`), not isolated algorithm-only heap allocations.
+- **CLI file safety**: `tools/moonstump.mjs` rejects invalid jobs before opening `--out` and opens `--out` with exclusive `wx` flags to avoid overwriting existing files; this prevents partial output on rejected jobs without claiming OS/disk crash atomicity.
+
+## 5. Publication and Final Submission Status
+
+- **Release status**: `0.1.0` candidate is frozen for pre-publication CI verification. Publication to `mooncakes.io` and independent three-target registry verification will be recorded in [REGISTRY_RELEASE.md](REGISTRY_RELEASE.md) once the participant explicitly authorizes `moon publish`.
+- Repository completion, CI status, Mooncakes package publication, and official contest acceptance are separate facts. No official acceptance result is implied by this document.

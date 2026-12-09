@@ -76,16 +76,19 @@ moon run examples/elnino_stream --target js --deny-warn
 moon run examples/sunspots_regime --target js --deny-warn
 ```
 
-Execute bounded JSON jobs through the thin Node.js file adapter (`16 MiB` input cap, strict UTF-8, `wx` non-overwriting output):
+Execute bounded JSON jobs through the thin Node.js file adapter (`16 MiB` input cap, strict UTF-8, `wx` non-overwriting output), including the three committed real-dataset jobs under `examples/data/`:
 
 ```bash
 moon build --target js --deny-warn
 node tools/moonstump.mjs examples/data/sample_job.json --out artifacts/sample_out.json
+node tools/moonstump.mjs examples/data/co2_job.json --out artifacts/co2_out.json
+node tools/moonstump.mjs examples/data/elnino_stream_job.json --out artifacts/elnino_out.json
+node tools/moonstump.mjs examples/data/sunspots_fluss_job.json --out artifacts/sunspots_out.json
 ```
 
 ## Verification & Reproduction
 
-Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/tests, 3 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI checks, and README code-block compilation):
+Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/tests, 3 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI host & 20-case release boundary audit, and README code-block compilation):
 
 ```bash
 python tools/verify.py --target wasm-gc
@@ -93,7 +96,7 @@ python tools/verify.py --target js
 python tools/verify.py --target native
 ```
 
-Further details are documented in [docs/NUMERICS.md](./docs/NUMERICS.md), [docs/REAL_DATASETS.md](./docs/REAL_DATASETS.md), [docs/SCALE.md](./docs/SCALE.md), [docs/RELATED_WORK.md](./docs/RELATED_WORK.md), [THIRD_PARTY.md](./THIRD_PARTY.md), and [AI_USAGE.md](./AI_USAGE.md).
+Further details are documented in [docs/FINAL_REVIEW.md](./docs/FINAL_REVIEW.md), [docs/REGISTRY_RELEASE.md](./docs/REGISTRY_RELEASE.md), [docs/NUMERICS.md](./docs/NUMERICS.md), [docs/REAL_DATASETS.md](./docs/REAL_DATASETS.md), [docs/SCALE.md](./docs/SCALE.md), [docs/RELATED_WORK.md](./docs/RELATED_WORK.md), [THIRD_PARTY.md](./THIRD_PARTY.md), and [AI_USAGE.md](./AI_USAGE.md).
 
 ## License
 
