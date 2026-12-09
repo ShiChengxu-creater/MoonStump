@@ -36,6 +36,7 @@ def main():
 
     if args.target == "js":
         run([sys.executable, "tools/cli_check.py"], target="js")
+        run([sys.executable, "tools/release_check.py"], target="js")
         run([sys.executable, "tools/readme_check.py"], target="js")
 
     run(["moon", "info"], target=args.target)
