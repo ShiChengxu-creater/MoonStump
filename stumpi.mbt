@@ -29,6 +29,7 @@ pub struct Stumpi {
   priv mut valid : Array[Bool]
   priv mut flat : Array[Bool]
   priv mut means : Array[Double]
+  priv mut means_lo : Array[Double]
   priv mut sigmas : Array[Double]
   priv mut profile : Array[Double]
   priv mut index : Array[Int]
@@ -52,10 +53,10 @@ fn single_window_stats(
   start : Int,
   m : Int,
   sigma_threshold : Double,
-) -> (Bool, Bool, Double, Double) {
+) -> (Bool, Bool, Double, Double, Double) {
   let anchor = buf[start]
   if !finite_val(anchor) {
-    return (false, false, 0.0, 0.0)
+    return (false, false, 0.0, 0.0, 0.0)
   }
   let mut count = 0
   let mut rel_mean = 0.0
@@ -63,7 +64,7 @@ fn single_window_stats(
   for u in 0..<m {
     let v = buf[start + u]
     if !finite_val(v) {
-      return (false, false, 0.0, 0.0)
+      return (false, false, 0.0, 0.0, 0.0)
     }
     let x = v - anchor
     count += 1
@@ -76,7 +77,8 @@ fn single_window_stats(
   let variance = if m2 > 0.0 { m2 / m_f } else { 0.0 }
   let sigma = variance.sqrt()
   let is_flat = sigma <= sigma_threshold
-  (true, is_flat, anchor + rel_mean, if is_flat { 0.0 } else { sigma })
+  let (mean_hi, mean_lo) = two_sum(anchor, rel_mean)
+  (true, is_flat, mean_hi, mean_lo, if is_flat { 0.0 } else { sigma })
 }
 
 ///|
@@ -112,6 +114,7 @@ fn window_pair_distance(
   valid : Array[Bool],
   flat : Array[Bool],
   means : Array[Double],
+  means_lo : Array[Double],
   sigmas : Array[Double],
   i : Int,
   j : Int,
@@ -124,7 +127,17 @@ fn window_pair_distance(
   } else if flat[i] || flat[j] {
     z_dist_from_cov(0.0, m_f, sqrt_m, flat[i], 0.0, flat[j], 0.0)
   } else {
-    let cov = direct_centered_cov(buf, i, means[i], buf, j, means[j], m)
+    let cov = direct_centered_cov(
+      buf,
+      i,
+      means[i],
+      means_lo[i],
+      buf,
+      j,
+      means[j],
+      means_lo[j],
+      m,
+    )
     z_dist_from_cov(cov, m_f, sqrt_m, false, sigmas[i], false, sigmas[j])
   }
 }
@@ -149,12 +162,14 @@ pub fn Stumpi::new(
   let valid = Array::make(l, false)
   let flat = Array::make(l, false)
   let means = Array::make(l, 0.0)
+  let means_lo = Array::make(l, 0.0)
   let sigmas = Array::make(l, 0.0)
   for i in 0..<l {
-    valid[i] = stats.is_valid(i)
-    flat[i] = stats.is_flat(i)
-    means[i] = stats.mean_at(i)
-    sigmas[i] = stats.sigma_at(i)
+    valid[i] = stats.valid[i]
+    flat[i] = stats.flat[i]
+    means[i] = stats.means[i]
+    means_lo[i] = stats.means_lo[i]
+    sigmas[i] = stats.sigmas[i]
   }
   let tail = l - 1
   let tail_cov = Array::make(l, 0.0)
@@ -166,9 +181,11 @@ pub fn Stumpi::new(
           buf,
           i,
           means[i],
+          means_lo[i],
           buf,
           tail,
           means[tail],
+          means_lo[tail],
           window_size,
         )
         tail_cov_valid[i] = true
@@ -185,6 +202,7 @@ pub fn Stumpi::new(
     valid,
     flat,
     means,
+    means_lo,
     sigmas,
     profile: mp.profile(),
     index: mp.index(),
@@ -246,7 +264,8 @@ pub fn Stumpi::update(
   let prev_tail_idx = old_l - 1
   let prev_tail_valid = self.valid[prev_tail_idx]
   let prev_tail_flat = self.flat[prev_tail_idx]
-  let prev_tail_mean = self.means[prev_tail_idx]
+  let prev_tail_mean_hi = self.means[prev_tail_idx]
+  let prev_tail_mean_lo = self.means_lo[prev_tail_idx]
   let prev_tail_first = self.buffer[prev_tail_idx]
 
   let mut repairs = 0
@@ -254,7 +273,7 @@ pub fn Stumpi::update(
   if !self.egress {
     self.buffer.push(new_value)
     let new_idx = old_l
-    let (v_new, f_new, mean_new, sigma_new) = single_window_stats(
+    let (v_new, f_new, mean_new_hi, mean_new_lo, sigma_new) = single_window_stats(
       self.buffer,
       new_idx,
       m,
@@ -262,7 +281,8 @@ pub fn Stumpi::update(
     )
     self.valid.push(v_new)
     self.flat.push(f_new)
-    self.means.push(mean_new)
+    self.means.push(mean_new_hi)
+    self.means_lo.push(mean_new_lo)
     self.sigmas.push(sigma_new)
     self.profile.push(inf)
     self.index.push(-1)
@@ -282,7 +302,10 @@ pub fn Stumpi::update(
         0.0
       }
       let dg_tail = if can_recur_tail {
-        new_value - mean_new + (prev_tail_first - prev_tail_mean)
+        new_value -
+        mean_new_hi -
+        mean_new_lo +
+        (prev_tail_first - prev_tail_mean_hi - prev_tail_mean_lo)
       } else {
         0.0
       }
@@ -303,17 +326,38 @@ pub fn Stumpi::update(
             let outgoing_i = self.buffer[i - 1]
             let df_i = 0.5 * (incoming_i - outgoing_i)
             let dg_i = incoming_i -
-              self.means[i] +
-              (outgoing_i - self.means[i - 1])
-            self.tail_cov[i - 1] + df_i * dg_tail + df_tail * dg_i
+              self.means[i] -
+              self.means_lo[i] +
+              (outgoing_i - self.means[i - 1] - self.means_lo[i - 1])
+            let prev_c = self.tail_cov[i - 1]
+            let t1 = df_i * dg_tail
+            let t2 = df_tail * dg_i
+            let scale = m_f * self.sigmas[i] * sigma_new
+            if prev_c.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+              direct_centered_cov(
+                self.buffer,
+                i,
+                self.means[i],
+                self.means_lo[i],
+                self.buffer,
+                new_idx,
+                mean_new_hi,
+                mean_new_lo,
+                m,
+              )
+            } else {
+              prev_c + t1 + t2
+            }
           } else {
             direct_centered_cov(
               self.buffer,
               i,
               self.means[i],
+              self.means_lo[i],
               self.buffer,
               new_idx,
-              mean_new,
+              mean_new_hi,
+              mean_new_lo,
               m,
             )
           }
@@ -375,7 +419,7 @@ pub fn Stumpi::update(
     new_buf[old_n - 1] = new_value
 
     let new_idx = old_l - 1
-    let (v_new, f_new, mean_new, sigma_new) = single_window_stats(
+    let (v_new, f_new, mean_new_hi, mean_new_lo, sigma_new) = single_window_stats(
       new_buf,
       new_idx,
       m,
@@ -385,6 +429,7 @@ pub fn Stumpi::update(
     let next_valid = Array::make(old_l, false)
     let next_flat = Array::make(old_l, false)
     let next_means = Array::make(old_l, 0.0)
+    let next_means_lo = Array::make(old_l, 0.0)
     let next_sigmas = Array::make(old_l, 0.0)
     let next_lp = Array::make(old_l, inf)
     let next_li = Array::make(old_l, -1)
@@ -397,6 +442,7 @@ pub fn Stumpi::update(
       next_valid[u] = self.valid[u + 1]
       next_flat[u] = self.flat[u + 1]
       next_means[u] = self.means[u + 1]
+      next_means_lo[u] = self.means_lo[u + 1]
       next_sigmas[u] = self.sigmas[u + 1]
 
       // Right neighbor of old (u + 1) was strictly > u + 1 >= 1, so never 0
@@ -417,7 +463,8 @@ pub fn Stumpi::update(
     }
     next_valid[new_idx] = v_new
     next_flat[new_idx] = f_new
-    next_means[new_idx] = mean_new
+    next_means[new_idx] = mean_new_hi
+    next_means_lo[new_idx] = mean_new_lo
     next_sigmas[new_idx] = sigma_new
 
     // Repair any slot whose left nearest neighbor was the evicted window 0
@@ -427,8 +474,8 @@ pub fn Stumpi::update(
         let mut v = 0
         while v < max_v {
           let d = window_pair_distance(
-            new_buf, next_valid, next_flat, next_means, next_sigmas, v, u, m, m_f,
-            sqrt_m,
+            new_buf, next_valid, next_flat, next_means, next_means_lo, next_sigmas,
+            v, u, m, m_f, sqrt_m,
           )
           if finite_val(d) {
             update_neighbor(next_lp, next_li, u, d, v)
@@ -449,7 +496,10 @@ pub fn Stumpi::update(
         0.0
       }
       let dg_tail = if can_recur_tail {
-        new_value - mean_new + (prev_tail_first - prev_tail_mean)
+        new_value -
+        mean_new_hi -
+        mean_new_lo +
+        (prev_tail_first - prev_tail_mean_hi - prev_tail_mean_lo)
       } else {
         0.0
       }
@@ -469,16 +519,39 @@ pub fn Stumpi::update(
             let incoming_u = self.buffer[u + m]
             let outgoing_u = self.buffer[u]
             let df_u = 0.5 * (incoming_u - outgoing_u)
-            let dg_u = incoming_u - next_means[u] + (outgoing_u - self.means[u])
-            self.tail_cov[u] + df_u * dg_tail + df_tail * dg_u
+            let dg_u = incoming_u -
+              next_means[u] -
+              next_means_lo[u] +
+              (outgoing_u - self.means[u] - self.means_lo[u])
+            let prev_c = self.tail_cov[u]
+            let t1 = df_u * dg_tail
+            let t2 = df_tail * dg_u
+            let scale = m_f * next_sigmas[u] * sigma_new
+            if prev_c.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+              direct_centered_cov(
+                new_buf,
+                u,
+                next_means[u],
+                next_means_lo[u],
+                new_buf,
+                new_idx,
+                mean_new_hi,
+                mean_new_lo,
+                m,
+              )
+            } else {
+              prev_c + t1 + t2
+            }
           } else {
             direct_centered_cov(
               new_buf,
               u,
               next_means[u],
+              next_means_lo[u],
               new_buf,
               new_idx,
-              mean_new,
+              mean_new_hi,
+              mean_new_lo,
               m,
             )
           }
@@ -513,6 +586,7 @@ pub fn Stumpi::update(
     self.valid = next_valid
     self.flat = next_flat
     self.means = next_means
+    self.means_lo = next_means_lo
     self.sigmas = next_sigmas
     self.profile = next_p
     self.index = next_i

@@ -41,16 +41,19 @@ fn update_neighbor(
 fn direct_centered_cov(
   a : Array[Double],
   i : Int,
-  mean_a : Double,
+  mean_a_hi : Double,
+  mean_a_lo : Double,
   b : Array[Double],
   j : Int,
-  mean_b : Double,
+  mean_b_hi : Double,
+  mean_b_lo : Double,
   m : Int,
 ) -> Double {
   let mut sum = 0.0
   let mut u = 0
   while u < m {
-    sum += (a[i + u] - mean_a) * (b[j + u] - mean_b)
+    sum += (a[i + u] - mean_a_hi - mean_a_lo) *
+      (b[j + u] - mean_b_hi - mean_b_lo)
     u += 1
   }
   sum
@@ -70,12 +73,17 @@ fn prepare_mpx_deltas(
   let df = Array::make(step_len, 0.0)
   let dg = Array::make(step_len, 0.0)
   let step_ok = Array::make(step_len, false)
+  let means_hi = stats.means
+  let means_lo = stats.means_lo
   for i in 0..<step_len {
-    if stats.is_valid(i) && stats.is_valid(i + 1) {
+    if stats.valid[i] && stats.valid[i + 1] {
       let incoming = series[i + m]
       let outgoing = series[i]
       df[i] = 0.5 * (incoming - outgoing)
-      dg[i] = incoming - stats.mean_at(i + 1) + (outgoing - stats.mean_at(i))
+      dg[i] = incoming -
+        means_hi[i + 1] -
+        means_lo[i + 1] +
+        (outgoing - means_hi[i] - means_lo[i])
       step_ok[i] = true
     }
   }
@@ -139,6 +147,8 @@ pub fn stump(
         have_cov = false
         z_dist_from_cov(0.0, m_f, sqrt_m, flat_i, 0.0, flat_j, 0.0)
       } else {
+        let sigma_i = stats.sigma_at(i)
+        let sigma_j = stats.sigma_at(j)
         if !have_cov ||
           steps_since_anchor >= reanchor_period ||
           i == 0 ||
@@ -147,27 +157,39 @@ pub fn stump(
           cov = direct_centered_cov(
             series,
             i,
-            stats.mean_at(i),
+            stats.means[i],
+            stats.means_lo[i],
             series,
             j,
-            stats.mean_at(j),
+            stats.means[j],
+            stats.means_lo[j],
             window_size,
           )
           have_cov = true
           steps_since_anchor = 0
         } else {
-          cov += df[i - 1] * dg[j - 1] + df[j - 1] * dg[i - 1]
-          steps_since_anchor += 1
+          let t1 = df[i - 1] * dg[j - 1]
+          let t2 = df[j - 1] * dg[i - 1]
+          let scale = m_f * sigma_i * sigma_j
+          if cov.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+            cov = direct_centered_cov(
+              series,
+              i,
+              stats.means[i],
+              stats.means_lo[i],
+              series,
+              j,
+              stats.means[j],
+              stats.means_lo[j],
+              window_size,
+            )
+            steps_since_anchor = 0
+          } else {
+            cov += t1 + t2
+            steps_since_anchor += 1
+          }
         }
-        z_dist_from_cov(
-          cov,
-          m_f,
-          sqrt_m,
-          false,
-          stats.sigma_at(i),
-          false,
-          stats.sigma_at(j),
-        )
+        z_dist_from_cov(cov, m_f, sqrt_m, false, sigma_i, false, sigma_j)
       }
       // j > i: j is to the right of i, i is to the left of j
       update_neighbor(right_profile, right_index, i, dist, j)
