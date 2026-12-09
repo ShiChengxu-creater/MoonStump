@@ -105,7 +105,7 @@ def main():
     assert release["module"] == module and release["version"] == args.version, release
     assert not release.get("yanked"), "Requested release was deprecated/yanked"
     archive_checksum = release["metadata"]["checksum"]
-    created_at = release.get("created_at")
+    created_at = release["metadata"].get("created_at") or release.get("created_at")
     if args.expected_sha256:
         assert archive_checksum == args.expected_sha256, (
             f"Registry archive checksum {archive_checksum} differs from expected {args.expected_sha256}"

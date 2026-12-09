@@ -2,14 +2,23 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
-## 0.1.0 — Pending Publication Authorization
+## 0.1.0 — Stable Initial Release, Published 2026-12-09 UTC (2026-12-10 CST)
 
-- Candidate version: `0.1.0` (`ShiChengxu/moonstump`).
-- Publication policy: Do not publish until all four GitHub Actions CI jobs (`core (native)`, `core (js)`, `core (wasm-gc)`, `windows`) pass on the exact frozen candidate commit and the participant confirms publication.
-- Independent verification command to execute immediately after `moon publish`:
+The approved `0.1.0` archive was published after all four exact-head jobs of [CI 48354203439](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/48354203439) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential & paired regression smoke, and `windows` including CLI host, 20-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.
+
+- Published module: [`ShiChengxu/moonstump@0.1.0`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.0)
+- Published source commit: [`9f876a74decd461ff6c73329f079c5009bf89e25`](https://github.com/ShiChengxu-creater/MoonStump/tree/9f876a74decd461ff6c73329f079c5009bf89e25)
+- Archive SHA-256: `38a31766295a4580d6ae2fd44c75655380124c24bac5fbe6ad44b69ba466d2f5`
+- Registry created at: `2026-12-09T16:53:35.040752+00:00`
+- Fresh standalone consumers (`js`, `wasm-gc`, Windows `native`/MSVC): `6/6` tests passed per target, resolved strictly from `mooncakes.io` (`source.kind = registry`, `workspace_member = false`, zero ancestor `moon.work` or `path:` overrides).
+- Production source verification: all `13` non-test `.mbt` files in the downloaded registry package matched `9f876a7` byte-for-byte after LF normalization.
+- README registry verification: both fenced `moonbit` test blocks compiled and passed (`2/2`) against the downloaded registry package on `js`.
+- Portable verification report: [registry-0.1.0.json](evidence/registry-0.1.0.json).
+
+Reproduce independently from any clean checkout:
 
 ```sh
-python tools/registry_consumer.py --version 0.1.0 --source-ref <release_commit> --expected-sha256 <zip_sha256> --readme --portable-out docs/evidence/registry-0.1.0.json
+python tools/registry_consumer.py --version 0.1.0 --source-ref 9f876a7 --expected-sha256 38a31766295a4580d6ae2fd44c75655380124c24bac5fbe6ad44b69ba466d2f5 --readme
 ```
 
-Post-publication documentation or evidence commits do not replace an immutable published archive on `mooncakes.io`; any subsequent code change must publish under a new version.
+Post-publication documentation and evidence commits do not modify the immutable `0.1.0` archive published from `9f876a7`; any future code release must publish under a new version.
