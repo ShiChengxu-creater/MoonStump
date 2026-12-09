@@ -7,6 +7,7 @@ pub struct SeriesStats {
   priv valid : Array[Bool]
   priv flat : Array[Bool]
   priv means : Array[Double]
+  priv means_lo : Array[Double]
   priv sigmas : Array[Double]
   priv valid_count : Int
   priv flat_count : Int
@@ -24,6 +25,15 @@ fn finite_val(v : Double) -> Bool {
 }
 
 ///|
+/// Exact error-free transformation (Knuth TwoSum): a + b = s + e with |e| <= 0.5 ulp(s).
+fn two_sum(a : Double, b : Double) -> (Double, Double) {
+  let s = a + b
+  let v = s - a
+  let e = a - (s - v) + (b - v)
+  (s, e)
+}
+
+///|
 fn compute_segment_welford(
   series : Array[Double],
   seg_start : Int,
@@ -33,6 +43,7 @@ fn compute_segment_welford(
   valid : Array[Bool],
   flat : Array[Bool],
   means : Array[Double],
+  means_lo : Array[Double],
   sigmas : Array[Double],
 ) -> (Int, Int) {
   // Local means stored relative to block start (for prefix) and block end-1 (for suffix)
@@ -96,8 +107,9 @@ fn compute_segment_welford(
   let mut u = 0
   while u < windows {
     let out_idx = seg_start + u
-    let (mean_val, m2_val) = if u % m == 0 {
-      (suf_anchor[u] + suf_rel_mean[u], suf_m2[u])
+    let (mean_hi, mean_lo, m2_val) = if u % m == 0 {
+      let (hi, lo) = two_sum(suf_anchor[u], suf_rel_mean[u])
+      (hi, lo, suf_m2[u])
     } else {
       let split = (u / m + 1) * m
       let r = u + m - 1
@@ -108,16 +120,17 @@ fn compute_segment_welford(
       let rel1 = suf_rel_mean[u]
       let rel2 = pre_rel_mean[r]
       let delta = anc2 - anc1 + (rel2 - rel1)
-      let combined_mean = anc1 + (rel1 + delta * (n2 / m_f))
+      let (hi, lo) = two_sum(anc1, rel1 + delta * (n2 / m_f))
       let combined_m2 = suf_m2[u] + pre_m2[r] + delta * delta * (n1 * n2 / m_f)
-      (combined_mean, combined_m2)
+      (hi, lo, combined_m2)
     }
     let variance = if m2_val > 0.0 { m2_val / m_f } else { 0.0 }
     let sigma_val = variance.sqrt()
     let is_flat = sigma_val <= sigma_threshold
     valid[out_idx] = true
     flat[out_idx] = is_flat
-    means[out_idx] = mean_val
+    means[out_idx] = mean_hi
+    means_lo[out_idx] = mean_lo
     sigmas[out_idx] = if is_flat { 0.0 } else { sigma_val }
     v_cnt += 1
     if is_flat {
@@ -142,6 +155,7 @@ pub fn SeriesStats::prepare(
   let valid = Array::make(profile_len, false)
   let flat = Array::make(profile_len, false)
   let means = Array::make(profile_len, 0.0)
+  let means_lo = Array::make(profile_len, 0.0)
   let sigmas = Array::make(profile_len, 0.0)
   let mut total_valid = 0
   let mut total_flat = 0
@@ -167,6 +181,7 @@ pub fn SeriesStats::prepare(
         valid,
         flat,
         means,
+        means_lo,
         sigmas,
       )
       total_valid += vc
@@ -181,6 +196,7 @@ pub fn SeriesStats::prepare(
     valid,
     flat,
     means,
+    means_lo,
     sigmas,
     valid_count: total_valid,
     flat_count: total_flat,

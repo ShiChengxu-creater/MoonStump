@@ -73,12 +73,13 @@ pub fn distance_profile(
 
   let q_stats = SeriesStats::prepare(query, m, config~)
   let q_flat = q_stats.is_flat(0)
-  let q_mean = q_stats.mean_at(0)
+  let q_mean_hi = q_stats.means[0]
+  let q_mean_lo = q_stats.means_lo[0]
   let q_sigma = q_stats.sigma_at(0)
   let centered_q = Array::make(m, 0.0)
   if !q_flat {
     for k in 0..<m {
-      centered_q[k] = query[k] - q_mean
+      centered_q[k] = query[k] - q_mean_hi - q_mean_lo
     }
   }
 
@@ -100,10 +101,11 @@ pub fn distance_profile(
     let dist = if q_flat || t_flat {
       z_dist_from_cov(0.0, m_f, sqrt_m, q_flat, q_sigma, t_flat, 0.0)
     } else {
-      let t_mean = t_stats.mean_at(i)
+      let t_mean_hi = t_stats.means[i]
+      let t_mean_lo = t_stats.means_lo[i]
       let mut cov = 0.0
       for k in 0..<m {
-        cov += centered_q[k] * (series[i + k] - t_mean)
+        cov += centered_q[k] * (series[i + k] - t_mean_hi - t_mean_lo)
       }
       z_dist_from_cov(
         cov,

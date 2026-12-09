@@ -11,6 +11,7 @@ Textbook single-pass sliding variance $\frac{1}{m}\sum x^2 - \bar{x}^2$ suffers 
 This guarantees:
 - **Strict $O(n)$ preprocessing time** independent of window length $m$;
 - **Non-negative variance by construction** with 53-bit mantissa precision preserved on local variations even at `1e9` DC offsets;
+- **Compensated double-double window means** via Knuth's error-free `TwoSum` transformation `(means, means_lo)`, preventing 27-bit truncation of the window mean when `anchor` is $O(10^8)$–$O(10^{12})$;
 - **Zero spike contamination** across block boundaries.
 
 ## 2. Non-Finite Isolation and Flat-Window Conventions
@@ -26,7 +27,7 @@ For non-flat valid windows, `stump` and `stump_ab` advance centered cross-covari
 
 $$c(i + 1, j + 1) = c(i, j) + \frac{t_{i+m} - t_i}{2}\big((s_{j+m} - \nu_{j+1}) + (s_j - \nu_j)\big) + \frac{s_{j+m} - s_j}{2}\big((t_{i+m} - \mu_{i+1}) + (t_i - \mu_i)\big)$$
 
-Diagonals re-anchor with a direct centered inner product every 256 steps and immediately after any `NaN` or flat window. Note that near exact colinearity ($\rho \to 1$), the derivative of $d = \sqrt{2m(1 - \rho)}$ diverges, so a 1-ULP ($2.22 \times 10^{-16}$) difference in $\rho$ corresponds to $\sqrt{2m \cdot \varepsilon_{\text{mach}}} \approx 10^{-8}$ in Euclidean distance, whereas away from zero ($d > 10^{-3}$) agreement with direct brute-force evaluation holds to $< 10^{-13}$.
+Diagonals re-anchor with a direct centered inner product every 256 steps, immediately after any `NaN` or flat window, **and dynamically whenever the step condition number $\kappa = (|c_{\text{old}}| + |t_1| + |t_2|) / (m \sigma_i \sigma_j) > 64$** (preventing catastrophic cancellation when sliding out of an isolated `1e11` outlier spike). Furthermore, `dg` uses the compensated window mean `(x - mean_hi) - mean_lo` so first-order mean rounding errors do not leak into the MPX update under `1e8+` DC offsets (a defect caught and prevented by `stress_test.mbt`). Note that near exact colinearity ($\rho \to 1$), the derivative of $d = \sqrt{2m(1 - \rho)}$ diverges, so a 1-ULP ($2.22 \times 10^{-16}$) difference in $\rho$ corresponds to $\sqrt{2m \cdot \varepsilon_{\text{mach}}} \approx 10^{-8}$ in Euclidean distance, whereas away from zero ($d > 10^{-3}$) agreement with direct brute-force evaluation holds to $< 10^{-13}$.
 
 ## 4. Pre-Allocation Resource Budgets
 

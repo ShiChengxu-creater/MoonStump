@@ -61,6 +61,8 @@ fn eval_ab_diagonal(
       have_cov = false
       z_dist_from_cov(0.0, m_f, sqrt_m, flat_i, 0.0, flat_j, 0.0)
     } else {
+      let sigma_i = stats_a.sigma_at(i)
+      let sigma_j = stats_b.sigma_at(j)
       if !have_cov ||
         steps_since_anchor >= reanchor_period ||
         step == 0 ||
@@ -69,27 +71,39 @@ fn eval_ab_diagonal(
         cov = direct_centered_cov(
           series_a,
           i,
-          stats_a.mean_at(i),
+          stats_a.means[i],
+          stats_a.means_lo[i],
           series_b,
           j,
-          stats_b.mean_at(j),
+          stats_b.means[j],
+          stats_b.means_lo[j],
           window_size,
         )
         have_cov = true
         steps_since_anchor = 0
       } else {
-        cov += df_a[i - 1] * dg_b[j - 1] + df_b[j - 1] * dg_a[i - 1]
-        steps_since_anchor += 1
+        let t1 = df_a[i - 1] * dg_b[j - 1]
+        let t2 = df_b[j - 1] * dg_a[i - 1]
+        let scale = m_f * sigma_i * sigma_j
+        if cov.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+          cov = direct_centered_cov(
+            series_a,
+            i,
+            stats_a.means[i],
+            stats_a.means_lo[i],
+            series_b,
+            j,
+            stats_b.means[j],
+            stats_b.means_lo[j],
+            window_size,
+          )
+          steps_since_anchor = 0
+        } else {
+          cov += t1 + t2
+          steps_since_anchor += 1
+        }
       }
-      z_dist_from_cov(
-        cov,
-        m_f,
-        sqrt_m,
-        false,
-        stats_a.sigma_at(i),
-        false,
-        stats_b.sigma_at(j),
-      )
+      z_dist_from_cov(cov, m_f, sqrt_m, false, sigma_i, false, sigma_j)
     }
     update_neighbor(profile_ab, index_ab, i, dist, j)
     update_neighbor(profile_ba, index_ba, j, dist, i)
