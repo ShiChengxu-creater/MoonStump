@@ -9,9 +9,9 @@ Reproduced via `python tools/reference.py --target <wasm-gc|js|native>` and `pyt
 | Verification Case | Dataset / Condition | Max Absolute Discrepancy |
 | --- | --- | --- |
 | **C1** `distance_profile` (`MASS`) | `1e8` DC offset + `NaN` gap + flat plateau | `1.55e-08` |
-| **C2/C3** `stump` Self-Join + Motifs/Discords | NOAA Mauna Loa Weekly $\text{CO}_2$ ($n = 520, m = 52$, 59 `NaN`s) | `3.55e-14` (vs NumPy) / `3.23e-11` (vs `stumpy 1.14.1`) |
-| **C2** `stump_ab` Cross-Series AB-Join | NOAA El Niño SST 1950–1979 vs 1980–2010 ($360 \times 372, m = 12$) | `7.29e-14` (vs NumPy) / `1.64e-13` (vs `stumpy 1.14.1`) |
-| **C4** `Stumpi` Online Streaming (`egress = false` & `true`) | NOAA El Niño SST 180-month stream ($m = 12$) | `6.12e-14` |
+| **C2/C3** `stump` Self-Join + Motifs/Discords | NOAA Mauna Loa Weekly $\text{CO}_2$ ($n = 520, m = 52$, 59 `NaN`s) | `2.24e-14` (vs NumPy) / `3.23e-11` (vs `stumpy 1.14.1`) |
+| **C2** `stump_ab` Cross-Series AB-Join | NOAA El Niño SST 1950–1979 vs 1980–2010 ($360 \times 372, m = 12$) | `6.34e-14` (vs NumPy) / `1.91e-13` (vs `stumpy 1.14.1`) |
+| **C4** `Stumpi` Online Streaming (`egress = false` & `true`) | NOAA El Niño SST 180-month stream ($m = 12$) | `2.03e-14` |
 | **C5** `fluss` Corrected Arc Crossings | SIDC Yearly Sunspots 1700–2008 ($n = 309, m = 11$) | `0.0` (cut year `1917`) |
 
 All 3 deliberate output-corruption negative checks (perturbed profile distance, perturbed nearest-neighbor index, perturbed `CAC` curve) are caught as expected.

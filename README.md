@@ -1,17 +1,19 @@
 # MoonStump
 
+[![MoonStump validation](https://github.com/ShiChengxu-creater/MoonStump/actions/workflows/ci.yml/badge.svg)](https://github.com/ShiChengxu-creater/MoonStump/actions/workflows/ci.yml)
+
 **MoonStump** (`ShiChengxu/moonstump`) is a pure MoonBit foundational library for **Time-Series Matrix Profile** computation and subsequence data mining, running identically across `wasm-gc`, `js`, and `native` backends with zero external FFI dependencies.
 
 Given one or two continuous numerical series and a subsequence window length `m`, `MoonStump` computes exact Z-normalized Euclidean nearest-neighbor profiles to power parameter-free **motif discovery**, **shape-anomaly (discord) detection**, **cross-series AB-joins**, **causal online streaming (`Stumpi` with bounded sliding `egress`)**, and **semantic regime segmentation (`FLUSS`)**.
 
 ## Core Capabilities
 
-- **Cancellation-Safe Sliding Statistics (`SeriesStats`)**: Anchored chunked Chan-Welford $O(n)$ moments preserve precision under large DC offsets (e.g., `1e8 + sin(t)`) and prevent extreme spikes from contaminating subsequent flat plateaus, while isolating `NaN`/`±Infinity` gaps to overlapping windows only.
+- **Cancellation-Safe Sliding Statistics (`SeriesStats`)**: Anchored chunked Chan-Welford `O(n)` moments with Knuth `TwoSum` compensated window means preserve precision under large DC offsets (e.g., `1e8 + sin(t)`) and prevent extreme spikes from contaminating subsequent flat plateaus, while isolating `NaN`/`±Infinity` gaps to overlapping windows only.
 - **Query Distance Profile (`distance_profile`)**: Exact Z-normalized distance profile with deterministic flat-window conventions (`0.0` for flat-vs-flat, `sqrt(m)` for flat-vs-non-flat).
-- **Batch Matrix Profile (`stump`, `stump_ab`)**: FFT-free MPX diagonal centered cross-covariance recurrence ($O(l^2)$ time, $O(l)$ memory) simultaneously yielding global, left (causal), and right self-join profiles as well as asymmetric bidirectional cross-series AB-joins.
+- **Batch Matrix Profile (`stump`, `stump_ab`)**: FFT-free MPX diagonal centered cross-covariance recurrence (`O(l^2)` time, `O(l)` memory) simultaneously yielding global, left (causal), and right self-join profiles as well as asymmetric bidirectional cross-series AB-joins.
 - **Exclusion-Zone Motif & Discord Mining (`top_motifs`, `top_discords`)**: Non-overlapping Top-K motif groups and Top-K shape anomalies, automatically skipping `NaN`-invalidated windows (`skipped_invalid`) and reporting explicit `StopReason` (`TargetKReached` vs `ExhaustedCandidates`).
-- **Online Incremental Streaming (`Stumpi`)**: Real-time $O(l)$ append updates supporting both growing history (`egress = false`) and fixed-capacity sliding windows (`egress = true`) with automatic repair of evicted nearest-neighbor references and transactional budget checks.
-- **Semantic Regime Segmentation (`fluss`)**: $O(l)$ prefix-difference Corrected Arc Crossings (`CAC`) with exact combinatorial parabolic baseline (plus optional `custom_iac` for direct `STUMPY` baseline plug-in).
+- **Online Incremental Streaming (`Stumpi`)**: Real-time `O(l)` append updates supporting both growing history (`egress = false`) and zero-allocation in-place fixed-capacity sliding windows (`egress = true`) with automatic repair of evicted nearest-neighbor references and transactional budget checks.
+- **Semantic Regime Segmentation (`fluss`)**: `O(l)` prefix-difference Corrected Arc Crossings (`CAC`) with exact combinatorial parabolic baseline (plus optional `custom_iac` for direct `STUMPY` baseline plug-in).
 
 ## Installation
 
@@ -68,7 +70,7 @@ test "streaming Stumpi with bounded sliding window" {
 
 ## Real-World Examples & CLI
 
-Run the three portable real-data examples (NOAA Mauna Loa $\text{CO}_2$, NOAA El Niño SST, and SIDC Sunspots):
+Run the three portable real-data examples (NOAA Mauna Loa CO2, NOAA El Niño SST, and SIDC Sunspots):
 
 ```bash
 moon run examples/co2_seasonality --target js --deny-warn
@@ -88,7 +90,7 @@ node tools/moonstump.mjs examples/data/sunspots_fluss_job.json --out artifacts/s
 
 ## Verification & Reproduction
 
-Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/tests, 3 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI host & 20-case release boundary audit, and README code-block compilation):
+Pinned toolchain: `moonc v0.10.14+7d59c7ec9`, `moon 0.1.20260920`, Node.js `22+`, Python `3.12+` (native Windows builds require MSVC x64). Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/tests, 3 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI host & 20-case release boundary audit, and README code-block compilation):
 
 ```bash
 python tools/verify.py --target wasm-gc
