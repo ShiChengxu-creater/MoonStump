@@ -2,10 +2,25 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
-## 0.1.1 — Hardening & Cross-Backend Parity Candidate (Pending Publication Authorization)
+## 0.1.1 — Hardening & Cross-Backend Parity Release, Published 2026-12-26 UTC
 
-- Scope: API-compatible hardening from Issue #5 / PR #6 (strict FLUSS negative-index rejection, `±1e200` overflow-safe statistics/correlation, 256-step `Stumpi` periodic re-anchoring & `evaluated_pairs` accounting, `top_motifs` zero-distance conditioning floor, 25 tests/target, 21 CLI rejections, and CI-verified 3-backend `--release` byte-identical parity).
-- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.1.1` candidate commit and the participant authorizes `moon publish`.
+The approved `0.1.1` archive was published after all four exact-head jobs of [CI 51909621503](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51909621503) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential, 3-backend `--release` byte-identical parity `tools/parity_bench.py`, and regression smoke, plus `windows` including CLI host, 21-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.
+
+- Published module: [`ShiChengxu/moonstump@0.1.1`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.1)
+- GitHub Release: [`v0.1.1`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.1)
+- Published source commit: [`19bd4e182dd4d5184d5a55750a22afa65512ceb4`](https://github.com/ShiChengxu-creater/MoonStump/tree/19bd4e182dd4d5184d5a55750a22afa65512ceb4)
+- Archive SHA-256: `e87efa28dabab354c69201b904515d06cdc8bb25c78d8ccc069a7891956beb2b`
+- Registry created at: `2026-12-26T06:47:43.711154+00:00`
+- Fresh standalone consumers (`js`, `wasm-gc`, Windows `native`/MSVC): `6/6` tests passed per target, resolved strictly from `mooncakes.io` (`source.kind = registry`, `workspace_member = false`, zero ancestor `moon.work` or `path:` overrides).
+- Production source verification: all `13` non-test `.mbt` files in the downloaded registry package matched `19bd4e1` byte-for-byte after LF normalization.
+- README registry verification: both fenced `moonbit` test blocks compiled and passed (`2/2`) against the downloaded registry package on `js`.
+- Portable verification report: [registry-0.1.1.json](evidence/registry-0.1.1.json).
+
+Reproduce independently from any clean checkout:
+
+```sh
+python tools/registry_consumer.py --version 0.1.1 --source-ref 19bd4e1 --expected-sha256 e87efa28dabab354c69201b904515d06cdc8bb25c78d8ccc069a7891956beb2b --readme
+```
 
 ## 0.1.0 — Stable Initial Release, Published 2026-12-09 UTC (2026-12-10 CST)
 
