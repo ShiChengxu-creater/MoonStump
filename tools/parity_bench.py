@@ -17,8 +17,12 @@ from common import ROOT, build_environment, evidence_base, run
 
 def _release_command(target: str, payload_text: str) -> list[str]:
     if target == "native":
-        exe = "moonstump.exe" if os.name == "nt" else "moonstump"
-        return [str(ROOT / "_build" / "native" / "release" / "build" / "cmd" / "moonstump" / exe), payload_text]
+        base = ROOT / "_build" / "native" / "release" / "build" / "cmd" / "moonstump"
+        for name in ("moonstump.exe", "moonstump"):
+            cand = base / name
+            if cand.is_file():
+                return [str(cand), payload_text]
+        raise FileNotFoundError(f"Compiled native executable not found under {base}")
     if target == "js":
         return ["node", str(ROOT / "_build" / "js" / "release" / "build" / "cmd" / "moonstump" / "moonstump.js"), payload_text]
     if target == "wasm-gc":
