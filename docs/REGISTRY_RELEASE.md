@@ -2,6 +2,11 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
+## 0.1.1 — Hardening & Cross-Backend Parity Candidate (Pending Publication Authorization)
+
+- Scope: API-compatible hardening from Issue #5 / PR #6 (strict FLUSS negative-index rejection, `±1e200` overflow-safe statistics/correlation, 256-step `Stumpi` periodic re-anchoring & `evaluated_pairs` accounting, `top_motifs` zero-distance conditioning floor, 25 tests/target, 21 CLI rejections, and CI-verified 3-backend `--release` byte-identical parity).
+- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.1.1` candidate commit and the participant authorizes `moon publish`.
+
 ## 0.1.0 — Stable Initial Release, Published 2026-12-09 UTC (2026-12-10 CST)
 
 The approved `0.1.0` archive was published after all four exact-head jobs of [CI 48354203439](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/48354203439) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential & paired regression smoke, and `windows` including CLI host, 20-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.

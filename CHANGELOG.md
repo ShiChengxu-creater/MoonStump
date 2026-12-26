@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-26)
+
+- Harden `fluss` index validation to reject negative indices `< -1` as `InvalidArgument`, reserving `-1` strictly as the invalid-window sentinel (Issue #5 / PR #6).
+- Add max-abs scale-normalized Welford fallback statistics (`safe_window_stats_scaled`, `incoming_tail_stats_scaled`), scale-safe `direct_corr`, and finite correlation guards across `SeriesStats`, `distance_profile`, `stump`, `stump_ab`, and `Stumpi`, preventing `Inf/Inf = NaN` leakage on extreme-magnitude (`±1e200`) finite inputs (Issue #5 / PR #6).
+- Add periodic 256-step covariance re-anchoring to `Stumpi::update` (`egress = false` and `egress = true`) for bounded long-horizon streaming drift, and report true cumulative `evaluated_pairs` in `Stumpi::snapshot()` (Issue #5 / PR #6).
+- Apply a `1e-7` conditioning radius floor in `top_motifs` when `partner_d == 0.0` (capped by explicit `max_distance`) so exact affine occurrences with 1-ULP rounding under large DC offsets are retained (Issue #5 / PR #6).
+- Expand core/stress/exchange tests from 21 to 25 per target (`wasm-gc`, `js`, `native`), expand CLI boundary audit to 21 invalid-job rejections, and add `tools/parity_bench.py` verifying byte-identical compiled `--release` JSON outputs across `native`, `wasm-gc`, and `js` in CI (100% API-compatible with `0.1.0`).
+
 ## 0.1.0 (2026-12-10)
 
 - Add `StumpConfig`, `StumpError`, and `StopReason` with pre-allocation 64-bit pair-evaluation and history-window budgets.
