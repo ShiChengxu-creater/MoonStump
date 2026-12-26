@@ -6,7 +6,7 @@ In accordance with the 2026 MoonBit Hackathon Charter, this document records how
 
 - Assisting with MoonBit module boilerplate, data structure scaffolding, JSON exchange codec serialization, and GitHub Actions CI configuration;
 - Generating synthetic corner-case unit tests, mutation/corruption self-checks, and Python differential comparison harnesses;
-- Drafting technical documentation (`README.md`, `docs/NUMERICS.md`, `docs/REAL_DATASETS.md`, `docs/SCALE.md`, `docs/FINAL_REVIEW.md`, `docs/REGISTRY_RELEASE.md`).
+- Drafting technical documentation (`README.md`, `docs/GUIDE.md`, `docs/NUMERICS.md`, `docs/REAL_DATASETS.md`, `docs/SCALE.md`, `docs/FINAL_REVIEW.md`, `docs/REGISTRY_RELEASE.md`).
 
 ## Human Engineering Control & Verification
 
