@@ -70,12 +70,14 @@ test "streaming Stumpi with bounded sliding window" {
 
 ## Real-World Examples & CLI
 
-Run the three portable real-data examples (NOAA Mauna Loa CO2, NOAA El Niño SST, and SIDC Sunspots):
+Run the portable real-data examples (NOAA Mauna Loa CO2 5-year slice & full 43-year 2,284-week monitoring pipeline, NOAA El Niño SST, SIDC Sunspots, and the large-scale pure-compute benchmark):
 
 ```bash
 moon run examples/co2_seasonality --target js --deny-warn
+moon run examples/co2_monitoring --target js --deny-warn
 moon run examples/elnino_stream --target js --deny-warn
 moon run examples/sunspots_regime --target js --deny-warn
+moon run examples/scale_bench --target native --release -- 4096 32
 ```
 
 Execute bounded JSON jobs through the thin Node.js file adapter (`16 MiB` input cap, strict UTF-8, `wx` non-overwriting output), including the three committed real-dataset jobs under `examples/data/`:
@@ -99,7 +101,7 @@ python tools/verify.py --target native
 python tools/parity_bench.py --repeats 3
 ```
 
-Further details are documented in [docs/FINAL_REVIEW.md](./docs/FINAL_REVIEW.md), [docs/REGISTRY_RELEASE.md](./docs/REGISTRY_RELEASE.md), [docs/NUMERICS.md](./docs/NUMERICS.md), [docs/REAL_DATASETS.md](./docs/REAL_DATASETS.md), [docs/SCALE.md](./docs/SCALE.md), [docs/RELATED_WORK.md](./docs/RELATED_WORK.md), [THIRD_PARTY.md](./THIRD_PARTY.md), and [AI_USAGE.md](./AI_USAGE.md).
+Further details are documented in [docs/GUIDE.md](./docs/GUIDE.md) (integration & parameter selection), [docs/FINAL_REVIEW.md](./docs/FINAL_REVIEW.md), [docs/REGISTRY_RELEASE.md](./docs/REGISTRY_RELEASE.md), [docs/NUMERICS.md](./docs/NUMERICS.md), [docs/REAL_DATASETS.md](./docs/REAL_DATASETS.md), [docs/SCALE.md](./docs/SCALE.md), [docs/RELATED_WORK.md](./docs/RELATED_WORK.md), [THIRD_PARTY.md](./THIRD_PARTY.md), and [AI_USAGE.md](./AI_USAGE.md).
 
 ## License
 

@@ -10,8 +10,10 @@ All real-world fixtures in `fixtures/real/` are deterministically extracted via 
 
 ## Portable Runnable Examples
 
-- `moon run examples/co2_seasonality --target js`
-- `moon run examples/elnino_stream --target js`
-- `moon run examples/sunspots_regime --target js`
+- `moon run examples/co2_seasonality --target js` — 260-week NOAA Mauna Loa CO2 slice with `1e8` DC-offset invariance check, `NaN` isolation, and motif/discord mining.
+- `moon run examples/co2_monitoring --target js` — **Complete 43-year (2,284-week, 1958–2001) NOAA Mauna Loa CO2 record** running `SeriesStats` audit, 52-week `stump` motif/discord mining, 1,764-step rolling 10-year `Stumpi(egress=true)` monitoring (crossing six 256-step periodic re-anchor boundaries with batch parity audit), and 3-regime `fluss` segmentation.
+- `moon run examples/elnino_stream --target js` — 108-month NOAA Pacific SST stream across the 1982–83 Super El Niño (`Stumpi` sliding `egress` + `stump_ab`).
+- `moon run examples/sunspots_regime --target js` — 309-year SIDC yearly sunspots (`stump` + `fluss` semantic regime cut at 1917).
+- `moon run examples/scale_bench --target native --release -- 4096 32` — Pure-compute multi-backend throughput & cross-target parity benchmark.
 
 Note: Because Z-normalized Euclidean distance removes per-window mean and scale, `fluss` specifically detects morphological and dynamical regime changes (such as the 20th-century Modern Solar Maximum waveform shift in `sunspots`) rather than pure constant additive level shifts.

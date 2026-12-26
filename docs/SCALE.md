@@ -56,3 +56,15 @@ Reproduced via `python tools/parity_bench.py --repeats 3` (invoking the compiled
 | `stump_1024_m32` (484,620 pairs) | `0.0364 s` / `8.98 MiB` | `0.0762 s` / `25.34 MiB` | `0.1095 s` / `49.00 MiB` | **Byte-identical (`0.0`)** |
 
 All four workloads produce **byte-for-byte identical JSON outputs (identical SHA-256, `0.0` numerical diff)** across `native`, `wasm-gc`, and `js`, while `native` executes in `21–36 ms` under `9 MiB` peak RSS and `wasm-gc` executes in `34–76 ms` under `26 MiB` peak RSS.
+
+## 5. Large-Scale Pure-Compute Three-Backend Throughput ($n = 4{,}096 \text{–} 16{,}384$, up to 133.6M Pairs)
+
+To isolate algorithm throughput from JSON parsing and Node.js startup overhead, `examples/scale_bench` generates an algebraic + LCG multi-frequency signal directly in MoonBit (zero `libm` transcendental variance across targets) and executes `stump` + `top_motifs` + `top_discords` + `fluss` end-to-end. Reproduced via `python tools/parity_bench.py --scale-sizes 4096,8192,16384 --repeats 3`:
+
+| Scale ($n, m=32$) | Evaluated Pairs | `native` Time / Throughput / RSS | `wasm-gc` Time / Throughput / RSS | `js` Time / Throughput / RSS | Cross-Target Parity |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `n = 4,096` | `8,227,596` | `0.1155 s` / **`71.21 M/s`** / `8.64 MiB` | `0.3175 s` / `25.91 M/s` / `20.45 MiB` | `0.3334 s` / `24.68 M/s` / `49.89 MiB` | **Byte-identical (`0.0`)** |
+| `n = 8,192` | `33,231,628` | `0.4113 s` / **`80.79 M/s`** / `8.66 MiB` | `1.1597 s` / `28.65 M/s` / `23.48 MiB` | `1.0804 s` / `30.76 M/s` / `55.82 MiB` | **Byte-identical (`0.0`)** |
+| `n = 16,384` | `133,571,340` | **`1.5513 s`** / **`86.10 M/s`** / **`9.60 MiB`** | `4.5222 s` / `29.54 M/s` / `27.65 MiB` | `4.1332 s` / `32.32 M/s` / `62.97 MiB` | **Byte-identical (`0.0`)** |
+
+At `n = 16,384` (`133.57 million` evaluated pairs, recovering the midpoint regime cut at `8188`), compiled `native` sustains **`86.10 M pairs/s`** under **`9.60 MiB` peak RSS** (`2.66x` faster and `6.5x` lower peak memory than Node.js `js`, `2.91x` faster than `wasm-gc`) while maintaining exact byte-for-byte output identity across all three MoonBit targets.

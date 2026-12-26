@@ -30,6 +30,31 @@ def _release_command(target: str, payload_text: str) -> list[str]:
     raise ValueError(f"Unsupported target: {target}")
 
 
+def _scale_bench_command(target: str, n: int, m: int) -> list[str]:
+    if target == "native":
+        base = ROOT / "_build" / "native" / "release" / "build" / "examples" / "scale_bench"
+        for name in ("scale_bench.exe", "scale_bench"):
+            cand = base / name
+            if cand.is_file():
+                return [str(cand), str(n), str(m)]
+        raise FileNotFoundError(f"Compiled native scale_bench not found under {base}")
+    if target == "js":
+        return [
+            "node",
+            str(ROOT / "_build" / "js" / "release" / "build" / "examples" / "scale_bench" / "scale_bench.js"),
+            str(n),
+            str(m),
+        ]
+    if target == "wasm-gc":
+        return [
+            "moonrun",
+            str(ROOT / "_build" / "wasm-gc" / "release" / "build" / "examples" / "scale_bench" / "scale_bench.wasm"),
+            str(n),
+            str(m),
+        ]
+    raise ValueError(f"Unsupported target: {target}")
+
+
 def _run_measured(cmd: list[str], target: str) -> tuple[float, float, str]:
     env = build_environment(target)
     with (
@@ -99,9 +124,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--targets", default="native,js,wasm-gc")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--scale-sizes", default="4096")
+    parser.add_argument("--scale-window", type=int, default=32)
     args = parser.parse_args()
 
     targets = [t.strip() for t in args.targets.split(",") if t.strip()]
+    scale_sizes = [int(x) for x in args.scale_sizes.split(",") if x.strip()]
     for target in targets:
         run(["moon", "build", "--target", target, "--release", "--deny-warn"], target=target)
 
@@ -162,18 +190,88 @@ def main():
             )
         )
 
+    scale_rows = []
+    for n in scale_sizes:
+        m = args.scale_window
+        per_target = {}
+        parsed_by_target = {}
+        hashes_by_target = {}
+        for target in targets:
+            cmd = _scale_bench_command(target, n, m)
+            _, _, warm_out = _run_measured(cmd, target)
+            warm_hash = sha256(warm_out.encode("utf-8")).hexdigest()
+            parsed = json.loads(warm_out)
+            assert parsed["n"] == n and parsed["m"] == m, (target, parsed)
+            times, peaks = [], []
+            for _ in range(args.repeats):
+                dt, pk, out = _run_measured(cmd, target)
+                assert sha256(out.encode("utf-8")).hexdigest() == warm_hash, f"Non-deterministic scale_bench {target} n={n}"
+                times.append(dt)
+                peaks.append(pk)
+            med_s = statistics.median(times)
+            pairs = int(parsed["evaluated_pairs"])
+            parsed_by_target[target] = parsed
+            hashes_by_target[target] = warm_hash
+            per_target[target] = dict(
+                median_seconds=round(med_s, 4),
+                min_seconds=round(min(times), 4),
+                max_seconds=round(max(times), 4),
+                throughput_mpairs_per_s=round(pairs / (med_s * 1_000_000.0), 2) if med_s > 0 else 0.0,
+                peak_rss_mib=round(max(peaks), 2),
+                output_sha256=warm_hash,
+            )
+
+        ref_t = targets[0]
+        ref_p = parsed_by_target[ref_t]
+        max_sum_diff = 0.0
+        for other in targets[1:]:
+            op = parsed_by_target[other]
+            for key in ("evaluated_pairs", "motif_a", "motif_b", "discord_idx", "regime_cut", "index_xor"):
+                assert ref_p[key] == op[key], f"Scale bench {key} mismatch {ref_t} vs {other} at n={n}: {ref_p[key]} vs {op[key]}"
+            diff = abs(float(ref_p["profile_sum"]) - float(op["profile_sum"]))
+            assert diff <= 1.0e-9, f"Scale bench profile_sum diff {ref_t} vs {other} at n={n}: {diff}"
+            max_sum_diff = max(max_sum_diff, diff)
+
+        scale_rows.append(
+            dict(
+                workload=f"scale_n{n}_m{m}",
+                series_length=n,
+                window_size=m,
+                evaluated_pairs=int(ref_p["evaluated_pairs"]),
+                regime_cut=int(ref_p["regime_cut"]),
+                targets=per_target,
+                all_byte_identical=len(set(hashes_by_target.values())) == 1,
+                max_profile_sum_diff=max_sum_diff,
+            )
+        )
+
     out_dir = ROOT / "artifacts"
     out_dir.mkdir(exist_ok=True)
     report = dict(
-        evidence_base(targets[0], [["python", "tools/parity_bench.py", "--targets", args.targets, "--repeats", str(args.repeats)]]),
+        evidence_base(
+            targets[0],
+            [
+                [
+                    "python",
+                    "tools/parity_bench.py",
+                    "--targets",
+                    args.targets,
+                    "--repeats",
+                    str(args.repeats),
+                    "--scale-sizes",
+                    args.scale_sizes,
+                ]
+            ],
+        ),
         status="passed",
         timestamp_utc=datetime.now(timezone.utc).isoformat(),
         targets_checked=targets,
         workloads=rows,
+        scale_throughput=scale_rows,
     )
     (out_dir / "parity-bench.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Cross-backend parity & benchmark passed:")
-    print(json.dumps(rows, indent=2))
+    print(json.dumps({"workloads": rows, "scale_throughput": scale_rows}, indent=2))
 
 
 if __name__ == "__main__":
