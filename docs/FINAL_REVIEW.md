@@ -1,6 +1,6 @@
 # Final-Review Scope, Evidence, and Reproduction
 
-Prepared 2026-12-10 and updated 2026-12-26 (`0.1.1` hardening release) for the December 2026 MoonBit Hackathon final acceptance of **`MoonStump`** (`ShiChengxu/moonstump`).
+Prepared 2026-12-10 and updated 2026-12-26 (`0.1.2` scale-evidence, full-CO2 pipeline, and developer-guide release) for the December 2026 MoonBit Hackathon final acceptance of **`MoonStump`** (`ShiChengxu/moonstump`).
 
 ## 1. Delivered Scope and Explicit Non-Goals
 
@@ -21,11 +21,12 @@ Prepared 2026-12-10 and updated 2026-12-26 (`0.1.1` hardening release) for the D
 | --- | --- |
 | Pure MoonBit core & public error/budget contracts | Root `.mbt` files (`types`, `stats`, `mass`, `stump`, `stump_ab`, `mining`, `stumpi`, `fluss`), `pkg.generated.mbti`; zero external runtime dependencies |
 | Core, stress, ownership & exchange tests | 25 tests per target (`wasm-gc`, `js`, `native`) under `--deny-warn`, including `stress_test.mbt` (seeded pathologies, `1e8` DC offset, `1e11` spike exit, `±1e200` extreme scale, 600-step periodic re-anchor streaming, snapshot preservation, output ownership) and `exchange/job_test.mbt` |
-| Three portable real-dataset examples | `examples/co2_seasonality` (NOAA Mauna Loa $\text{CO}_2$, 59 real `NaN`s), `examples/elnino_stream` (NOAA Pacific SST 1950–2010), `examples/sunspots_regime` (SIDC Sunspots 1700–2008); exact outputs verified by `tools/verify.py` on all 3 targets |
+| Four portable real-dataset examples + scale bench | `examples/co2_seasonality` (5-yr CO2 + `1e8` DC check), `examples/co2_monitoring` (complete 43-yr 2,284-week CO2 end-to-end streaming + 3-regime FLUSS), `examples/elnino_stream` (NOAA Pacific SST), `examples/sunspots_regime` (SIDC Sunspots), plus `examples/scale_bench`; exact outputs verified by `tools/verify.py` on all 3 targets |
 | Independent & upstream reference oracles | `tools/reference.py` (independent NumPy brute-force oracle + 3 deliberate output-corruption negative checks) and `tools/stumpy_verify.py` (upstream `stumpy 1.14.1` differential check) |
 | External package & README consumers | `tools/consumer.py` (`git archive` snapshot + actual `moon package` ZIP, 6 tests per target across all 3 targets) and `tools/readme_check.py` (compiles and executes both `README.md` fenced `moonbit` blocks) |
 | CLI host & release boundary audit | `tools/cli_check.py` (13 Unicode/space path, 16 MiB cap, nesting depth, `wx` no-overwrite, exit code checks) and `tools/release_check.py` (3 deterministic committed real-data CLI jobs in `examples/data/` + 21 invalid-job rejections) |
-| Cross-backend parity & paired RSS benchmarks | [SCALE.md](SCALE.md), `tools/parity_bench.py` (byte-identical `--release` outputs across `native`, `wasm-gc`, and `js`; `21–36 ms` / `< 9 MiB` on `native`), `tools/benchmark.py`, and `tools/compare_performance.py` (Issue #3 / PR #4 vs baseline `64d48c7`: `-26.0%` wall time on `batch_4096_m32`) |
+| Cross-backend parity & 4K–16K throughput benchmarks | [SCALE.md](SCALE.md), `tools/parity_bench.py` + `examples/scale_bench` (byte-identical `--release` outputs across `native`, `wasm-gc`, and `js` up to `n = 16,384` / `133.57M` pairs; `native` sustains `86.10 M pairs/s` in `1.55 s` under `9.60 MiB` RSS), `tools/benchmark.py`, and `tools/compare_performance.py` |
+| Developer onboarding guide | [GUIDE.md](GUIDE.md) (API decision matrix, parameter & budget sizing, `NaN`/flat-window conventions, streaming `egress` best practices, upstream `Array[Double]` pipeline integration, and FAQ) |
 | Continuous Integration | `.github/workflows/ci.yml`: Linux `native`, `js` (including `stumpy_verify.py`, `parity_bench.py`, `release_check.py`, `benchmark.py`, `compare_performance.py --smoke`), `wasm-gc`, and Windows `native` (including `cli_check.py`, `release_check.py`, `compare_performance.py --smoke`) |
 | Registry release verification | [REGISTRY_RELEASE.md](REGISTRY_RELEASE.md) and `tools/registry_consumer.py` (standalone directory with no `moon.work`, `moon view` checksum check, LF-normalized production source diff, 3-target consumer + README verification) |
 | Licensing & provenance | Apache-2.0 (`LICENSE`), public-domain dataset manifest (`fixtures/real/manifest.json`), [THIRD_PARTY.md](../THIRD_PARTY.md), [AI_USAGE.md](../AI_USAGE.md) |
@@ -41,7 +42,7 @@ python tools/verify.py --target js
 python tools/verify.py --target native
 python -m pip install -r requirements-reference.txt
 python tools/stumpy_verify.py
-python tools/parity_bench.py --repeats 3
+python tools/parity_bench.py --scale-sizes 4096,8192,16384 --repeats 3
 python tools/benchmark.py --sizes 256,1024,4096 --repeats 3 --include-stream
 python tools/compare_performance.py --baseline 64d48c7 --repeats 3
 ```
@@ -57,6 +58,7 @@ Every verification script writes machine-readable JSON reports under ignored `ar
 
 ## 5. Publication and Final Submission Status
 
-- **Latest published release (`0.1.1`)**: [`ShiChengxu/moonstump@0.1.1`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.1) ([GitHub Release `v0.1.1`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.1)) was published from commit [`19bd4e182dd4d5184d5a55750a22afa65512ceb4`](https://github.com/ShiChengxu-creater/MoonStump/tree/19bd4e182dd4d5184d5a55750a22afa65512ceb4) (`Server status: 200 OK`, archive SHA-256 `e87efa28dabab354c69201b904515d06cdc8bb25c78d8ccc069a7891956beb2b`) after all four jobs of [CI 51909621503](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51909621503) passed on that exact commit. Fresh standalone `js`, `wasm-gc`, and Windows `native`/MSVC registry consumers passed `6/6` tests per target, all `13` non-test `.mbt` production files matched `19bd4e1` after LF normalization, and both `README.md` test blocks passed against `0.1.1` ([registry-0.1.1.json](evidence/registry-0.1.1.json)).
+- **Current `0.1.2` candidate**: Adds the full 2,284-week CO2 monitoring pipeline (`examples/co2_monitoring`), pure-compute 4K–16K three-backend throughput benchmark (`examples/scale_bench`), and practical developer integration guide (`docs/GUIDE.md`), with 100% API compatibility (`pkg.generated.mbti` unchanged). Pending publication authorization after 4/4 CI green on the exact `0.1.2` candidate commit.
+- **Published `0.1.1` release**: [`ShiChengxu/moonstump@0.1.1`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.1) ([GitHub Release `v0.1.1`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.1)) was published from commit [`19bd4e182dd4d5184d5a55750a22afa65512ceb4`](https://github.com/ShiChengxu-creater/MoonStump/tree/19bd4e182dd4d5184d5a55750a22afa65512ceb4) (`Server status: 200 OK`, archive SHA-256 `e87efa28dabab354c69201b904515d06cdc8bb25c78d8ccc069a7891956beb2b`) after all four jobs of [CI 51909621503](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51909621503) passed on that exact commit. Fresh standalone `js`, `wasm-gc`, and Windows `native`/MSVC registry consumers passed `6/6` tests per target, all `13` non-test `.mbt` production files matched `19bd4e1` after LF normalization, and both `README.md` test blocks passed against `0.1.1` ([registry-0.1.1.json](evidence/registry-0.1.1.json)).
 - **Historical `0.1.0` baseline**: [`ShiChengxu/moonstump@0.1.0`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.0) ([GitHub Release `v0.1.0`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.0)) remains archived from commit [`9f876a74decd461ff6c73329f079c5009bf89e25`](https://github.com/ShiChengxu-creater/MoonStump/tree/9f876a74decd461ff6c73329f079c5009bf89e25) ([CI 48354203439](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/48354203439), [registry-0.1.0.json](evidence/registry-0.1.0.json)).
 - Post-publication documentation commits do not alter the immutable published `0.1.1` archive. Repository completion, CI status, Mooncakes package publication, and official contest acceptance are separate facts; no official acceptance result is implied by this document.

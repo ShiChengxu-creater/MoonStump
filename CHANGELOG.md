@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-26)
+
+- Add complete 43-year (2,284-week, 1958–2001, 59 real `NaN` dropouts) NOAA Mauna Loa CO2 monitoring example (`examples/co2_monitoring`) exercising `SeriesStats`, 52-week `stump` motifs/discords, 1,764-step rolling 10-year `Stumpi(egress=true)` monitoring (22,400 evicted repairs across six 256-step periodic re-anchors with batch parity audit), and 3-regime `fluss` segmentation across `wasm-gc`, `js`, and `native` (Issue #7 / PR #8).
+- Add pure-compute multi-backend throughput benchmark (`examples/scale_bench`) and extend `tools/parity_bench.py` up to `n = 16,384, m = 32` (`133.57M` pairs): byte-identical outputs across `native`, `wasm-gc`, and `js`, with `native` sustaining `86.10 M pairs/s` (`1.55 s`, `9.60 MiB` peak RSS) — `2.66x` faster and `6.5x` lower peak memory than Node.js `js` (Issue #7 / PR #8).
+- Add practical developer integration and parameter selection guide (`docs/GUIDE.md`) covering API decision matrix, `window_size`/`sigma_threshold`/`exclusion_zone`/`StumpConfig` budget sizing, `NaN` non-imputation rationale, streaming `egress` best practices, upstream `Array[Double]` integration, and FAQ (100% API-compatible with `0.1.0` and `0.1.1`).
+
 ## 0.1.1 (2026-12-26)
 
 - Harden `fluss` index validation to reject negative indices `< -1` as `InvalidArgument`, reserving `-1` strictly as the invalid-window sentinel (Issue #5 / PR #6).

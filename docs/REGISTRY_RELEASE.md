@@ -2,6 +2,11 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
+## 0.1.2 — Large-Scale Throughput, Full CO2 Pipeline & Developer Guide Candidate (Pending Publication Authorization)
+
+- Scope: API-compatible enhancement from Issue #7 / PR #8 (`examples/co2_monitoring` full 2,284-week CO2 monitoring pipeline, `examples/scale_bench` 4K–16K pure-compute three-backend throughput & byte-identical parity, and `docs/GUIDE.md` developer integration & parameter selection guide).
+- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.1.2` candidate commit and the participant authorizes `moon publish`.
+
 ## 0.1.1 — Hardening & Cross-Backend Parity Release, Published 2026-12-26 UTC
 
 The approved `0.1.1` archive was published after all four exact-head jobs of [CI 51909621503](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51909621503) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential, 3-backend `--release` byte-identical parity `tools/parity_bench.py`, and regression smoke, plus `windows` including CLI host, 21-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.
