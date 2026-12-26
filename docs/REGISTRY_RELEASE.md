@@ -2,10 +2,25 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
-## 0.1.2 — Large-Scale Throughput, Full CO2 Pipeline & Developer Guide Candidate (Pending Publication Authorization)
+## 0.1.2 — Large-Scale Throughput, Full CO2 Pipeline & Developer Guide Release, Published 2026-12-26 UTC
 
-- Scope: API-compatible enhancement from Issue #7 / PR #8 (`examples/co2_monitoring` full 2,284-week CO2 monitoring pipeline, `examples/scale_bench` 4K–16K pure-compute three-backend throughput & byte-identical parity, and `docs/GUIDE.md` developer integration & parameter selection guide).
-- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.1.2` candidate commit and the participant authorizes `moon publish`.
+The approved `0.1.2` archive was published after all four exact-head jobs of [CI 51913021923](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51913021923) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential, 4K three-backend `--release` byte-identical parity `tools/parity_bench.py`, and regression smoke, plus `windows` including CLI host, 21-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.
+
+- Published module: [`ShiChengxu/moonstump@0.1.2`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.2)
+- GitHub Release: [`v0.1.2`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.2)
+- Published source commit: [`622e60a0297a1f493d5ef40211b4fd4fc4e75a2b`](https://github.com/ShiChengxu-creater/MoonStump/tree/622e60a0297a1f493d5ef40211b4fd4fc4e75a2b)
+- Archive SHA-256: `8ced9d4324609fd28a8cbd1ef07f484d2166f345ebd5459fc0700abc1285c500`
+- Registry created at: `2026-12-26T07:07:48.820666+00:00`
+- Fresh standalone consumers (`js`, `wasm-gc`, Windows `native`/MSVC): `6/6` tests passed per target, resolved strictly from `mooncakes.io` (`source.kind = registry`, `workspace_member = false`, zero ancestor `moon.work` or `path:` overrides).
+- Production source verification: all `15` non-test `.mbt` files in the downloaded registry package matched `622e60a` byte-for-byte after LF normalization.
+- README registry verification: both fenced `moonbit` test blocks compiled and passed (`2/2`) against the downloaded registry package on `js`.
+- Portable verification report: [registry-0.1.2.json](evidence/registry-0.1.2.json).
+
+Reproduce independently from any clean checkout:
+
+```sh
+python tools/registry_consumer.py --version 0.1.2 --source-ref 622e60a --expected-sha256 8ced9d4324609fd28a8cbd1ef07f484d2166f345ebd5459fc0700abc1285c500 --readme
+```
 
 ## 0.1.1 — Hardening & Cross-Backend Parity Release, Published 2026-12-26 UTC
 

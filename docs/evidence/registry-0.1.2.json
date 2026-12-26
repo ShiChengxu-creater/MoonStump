@@ -1,0 +1,97 @@
+{
+  "status": "passed",
+  "executed_at": "2026-12-26T07:08:16.051769+00:00",
+  "module": "ShiChengxu/moonstump",
+  "version": "0.1.2",
+  "registry_created_at": "2026-12-26T07:07:48.820666+00:00",
+  "resolution": "Mooncakes registry; no moon.work or local path replacement",
+  "compared_source_commit": "622e60a0297a1f493d5ef40211b4fd4fc4e75a2b",
+  "production_files_matched": 15,
+  "production_files": [
+    {
+      "file": "cmd/moonstump/main.mbt",
+      "sha256_lf": "675cb4ff39ff4d78ec2b8ab8093ccf27f858233fb987a18f4cc4616d922ae65e"
+    },
+    {
+      "file": "examples/co2_monitoring/main.mbt",
+      "sha256_lf": "ce52df66ae4c66ca4fdbc72dfbbd138e59d069c4b19be4275e28835809fe7b41"
+    },
+    {
+      "file": "examples/co2_seasonality/main.mbt",
+      "sha256_lf": "12834a0a5345a765e195a58dac33c7704dd1eefa610ad76c8302ad1e11ee73b9"
+    },
+    {
+      "file": "examples/elnino_stream/main.mbt",
+      "sha256_lf": "d085e7f6cdfa3ec93177704ee81dba6bc79e2e507d68c06e7e2f4010c2c95dca"
+    },
+    {
+      "file": "examples/scale_bench/main.mbt",
+      "sha256_lf": "724afc8bda0701f836695a01138ef7ee6696832d82a372669662ce35e1da8df0"
+    },
+    {
+      "file": "examples/sunspots_regime/main.mbt",
+      "sha256_lf": "1bab3436db9fad86faf25a900483e7fa4c8df35073840f33d56bdb57b213798d"
+    },
+    {
+      "file": "exchange/job.mbt",
+      "sha256_lf": "4028aa089a103ea46ebbe03c203673f2da2b79f2789c061d1e164d51457015a3"
+    },
+    {
+      "file": "fluss.mbt",
+      "sha256_lf": "3cf69fa3a75ed5309fac0d417662ff3ba3d013fface59f79ad7ba8f9f1614f22"
+    },
+    {
+      "file": "mass.mbt",
+      "sha256_lf": "eda355f5f16df3d661431906dd50b4f1033ad5f95484f03fd5e194233f1cb8bd"
+    },
+    {
+      "file": "mining.mbt",
+      "sha256_lf": "9a1c7406d57865353fcc65fbcb6a37aaa7ca4d0878b4ffd89a999d8360f38ea4"
+    },
+    {
+      "file": "stats.mbt",
+      "sha256_lf": "f5b9a37381d389b32cf227e2fadcb5d9f2e4de4e5202a67d42ce53386e0774b0"
+    },
+    {
+      "file": "stump.mbt",
+      "sha256_lf": "2b02da5603949974313154ee25575eafba5bc945ae7d7193d381c377ac823548"
+    },
+    {
+      "file": "stump_ab.mbt",
+      "sha256_lf": "9d005d083972f73a81d67fe4441a0fbe59fe7c0a4fe8fade826b7f07dbfc1a53"
+    },
+    {
+      "file": "stumpi.mbt",
+      "sha256_lf": "2202abd83ecb0a26a95cdc6c6819eb89815e864efdc1e9ff5213fb08455544b6"
+    },
+    {
+      "file": "types.mbt",
+      "sha256_lf": "8826dc9c3afaca764b6e0c878e48bf43595a4ccc78cdba5e4878137fd475b510"
+    }
+  ],
+  "registry_archive_sha256": "8ced9d4324609fd28a8cbd1ef07f484d2166f345ebd5459fc0700abc1285c500",
+  "readme": {
+    "target": "js",
+    "blocks_verified": 2,
+    "dependency_source": "registry"
+  },
+  "targets": [
+    {
+      "target": "js",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "target": "wasm-gc",
+      "tests": 6,
+      "passed": 6
+    },
+    {
+      "target": "native",
+      "tests": 6,
+      "passed": 6
+    }
+  ],
+  "platform": "Windows-11-10.0.26300-SP0",
+  "toolchain": "moon 0.1.20260920 (914d7da 2026-09-20) ~\\.moon\\bin\\moon.exe\nmoonc v0.10.14+7d59c7ec9 (2026-09-18) ~\\.moon\\bin\\moonc.exe\nmoonrun 0.1.20260920 (914d7da 2026-09-20) ~\\.moon\\bin\\moonrun.exe\n\nFeature flags enabled: rr_moon_mod,rr_moon_pkg"
+}
