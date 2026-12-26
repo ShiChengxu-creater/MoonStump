@@ -14,6 +14,84 @@ pub extend DistanceProfile with Eq::{equal, not_equal}
 pub extend DistanceProfile with @debug.Debug::{to_repr}
 
 ///|
+fn clamp_corr(raw : Double) -> Double {
+  if !finite_val(raw) {
+    0.0
+  } else if raw > 1.0 {
+    1.0
+  } else if raw < -1.0 {
+    -1.0
+  } else {
+    raw
+  }
+}
+
+///|
+/// Overflow-safe direct Z-normalized Pearson correlation between windows `a[i..i+m)` and `b[j..j+m)`.
+fn direct_corr(
+  a : Array[Double],
+  i : Int,
+  mean_a_hi : Double,
+  mean_a_lo : Double,
+  sigma_a : Double,
+  b : Array[Double],
+  j : Int,
+  mean_b_hi : Double,
+  mean_b_lo : Double,
+  sigma_b : Double,
+  m : Int,
+) -> Double {
+  if sigma_a <= 0.0 || sigma_b <= 0.0 {
+    return 0.5
+  }
+  let m_f = m.to_double()
+  let denom = m_f * sigma_a * sigma_b
+  if sigma_a > 1.0e140 ||
+    sigma_b > 1.0e140 ||
+    !finite_val(denom) ||
+    denom <= 0.0 {
+    let scale_a = sigma_a > 1.0e140
+    let scale_b = sigma_b > 1.0e140
+    let ma_s = if scale_a {
+      mean_a_hi / sigma_a + mean_a_lo / sigma_a
+    } else {
+      0.0
+    }
+    let mb_s = if scale_b {
+      mean_b_hi / sigma_b + mean_b_lo / sigma_b
+    } else {
+      0.0
+    }
+    let mut sum = 0.0
+    let mut u = 0
+    while u < m {
+      let za = if scale_a {
+        a[i + u] / sigma_a - ma_s
+      } else {
+        (a[i + u] - mean_a_hi - mean_a_lo) / sigma_a
+      }
+      let zb = if scale_b {
+        b[j + u] / sigma_b - mb_s
+      } else {
+        (b[j + u] - mean_b_hi - mean_b_lo) / sigma_b
+      }
+      sum += za * zb
+      u += 1
+    }
+    clamp_corr(sum / m_f)
+  } else {
+    let mut cov = 0.0
+    let mut u = 0
+    while u < m {
+      cov += (a[i + u] - mean_a_hi - mean_a_lo) *
+        (b[j + u] - mean_b_hi - mean_b_lo)
+      u += 1
+    }
+    clamp_corr(cov / denom)
+  }
+}
+
+///|
 fn z_dist_from_cov(
   cov : Double,
   m_f : Double,
@@ -29,17 +107,10 @@ fn z_dist_from_cov(
     sqrt_m
   } else {
     let denom = m_f * sigma_a * sigma_b
-    if denom <= 0.0 {
+    if denom <= 0.0 || !finite_val(denom) {
       sqrt_m
     } else {
-      let raw_corr = cov / denom
-      let corr = if raw_corr > 1.0 {
-        1.0
-      } else if raw_corr < -1.0 {
-        -1.0
-      } else {
-        raw_corr
-      }
+      let corr = clamp_corr(cov / denom)
       let sq = 2.0 * m_f * (1.0 - corr)
       if sq <= 0.0 {
         0.0
@@ -77,7 +148,8 @@ pub fn distance_profile(
   let q_mean_lo = q_stats.means_lo[0]
   let q_sigma = q_stats.sigma_at(0)
   let centered_q = Array::make(m, 0.0)
-  if !q_flat {
+  let q_huge = q_sigma > 1.0e140
+  if !q_flat && !q_huge {
     for k in 0..<m {
       centered_q[k] = query[k] - q_mean_hi - q_mean_lo
     }
@@ -101,21 +173,22 @@ pub fn distance_profile(
     let dist = if q_flat || t_flat {
       z_dist_from_cov(0.0, m_f, sqrt_m, q_flat, q_sigma, t_flat, 0.0)
     } else {
+      let t_sigma = t_stats.sigma_at(i)
       let t_mean_hi = t_stats.means[i]
       let t_mean_lo = t_stats.means_lo[i]
-      let mut cov = 0.0
-      for k in 0..<m {
-        cov += centered_q[k] * (series[i + k] - t_mean_hi - t_mean_lo)
+      if q_huge || t_sigma > 1.0e140 {
+        let corr = direct_corr(
+          query, 0, q_mean_hi, q_mean_lo, q_sigma, series, i, t_mean_hi, t_mean_lo,
+          t_sigma, m,
+        )
+        corr_to_z_dist(corr, m_f)
+      } else {
+        let mut cov = 0.0
+        for k in 0..<m {
+          cov += centered_q[k] * (series[i + k] - t_mean_hi - t_mean_lo)
+        }
+        z_dist_from_cov(cov, m_f, sqrt_m, false, q_sigma, false, t_sigma)
       }
-      z_dist_from_cov(
-        cov,
-        m_f,
-        sqrt_m,
-        false,
-        q_sigma,
-        false,
-        t_stats.sigma_at(i),
-      )
     }
     out[i] = dist
     if dist < best_dist {

@@ -183,29 +183,27 @@ pub fn stump(
       } else {
         let sigma_i = sigmas[i]
         let sigma_j = sigmas[j]
-        if !have_cov ||
-          steps_since_anchor >= reanchor_period ||
-          i == 0 ||
-          !step_ok[i - 1] ||
-          !step_ok[j - 1] {
-          cov = direct_centered_cov(
+        if sigma_i > 1.0e140 || sigma_j > 1.0e140 {
+          have_cov = false
+          direct_corr(
             series,
             i,
             means_hi[i],
             means_lo[i],
+            sigma_i,
             series,
             j,
             means_hi[j],
             means_lo[j],
+            sigma_j,
             window_size,
           )
-          have_cov = true
-          steps_since_anchor = 0
         } else {
-          let t1 = df[i - 1] * dg[j - 1]
-          let t2 = df[j - 1] * dg[i - 1]
-          let scale = m_f * sigma_i * sigma_j
-          if cov.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+          if !have_cov ||
+            steps_since_anchor >= reanchor_period ||
+            i == 0 ||
+            !step_ok[i - 1] ||
+            !step_ok[j - 1] {
             cov = direct_centered_cov(
               series,
               i,
@@ -217,23 +215,38 @@ pub fn stump(
               means_lo[j],
               window_size,
             )
+            have_cov = true
             steps_since_anchor = 0
           } else {
-            cov += t1 + t2
-            steps_since_anchor += 1
+            let t1 = df[i - 1] * dg[j - 1]
+            let t2 = df[j - 1] * dg[i - 1]
+            let scale = m_f * sigma_i * sigma_j
+            let next_cov = cov + t1 + t2
+            if !finite_val(next_cov) ||
+              !finite_val(scale) ||
+              !(cov.abs() + t1.abs() + t2.abs() <= 64.0 * scale) {
+              cov = direct_centered_cov(
+                series,
+                i,
+                means_hi[i],
+                means_lo[i],
+                series,
+                j,
+                means_hi[j],
+                means_lo[j],
+                window_size,
+              )
+              steps_since_anchor = 0
+            } else {
+              cov = next_cov
+              steps_since_anchor += 1
+            }
           }
-        }
-        let denom = m_f * sigma_i * sigma_j
-        if denom <= 0.0 {
-          0.5
-        } else {
-          let raw = cov / denom
-          if raw > 1.0 {
-            1.0
-          } else if raw < -1.0 {
-            -1.0
+          let denom = m_f * sigma_i * sigma_j
+          if denom <= 0.0 || !finite_val(denom) {
+            0.5
           } else {
-            raw
+            clamp_corr(cov / denom)
           }
         }
       }
