@@ -34,6 +34,49 @@ fn two_sum(a : Double, b : Double) -> (Double, Double) {
 }
 
 ///|
+/// Scale-normalized fallback statistics for extreme-magnitude finite windows (e.g. ±1e200)
+/// where unscaled `delta * delta2` would overflow IEEE-754 Double.
+fn safe_window_stats_scaled(
+  series : Array[Double],
+  start : Int,
+  m : Int,
+  sigma_threshold : Double,
+) -> (Bool, Bool, Double, Double, Double) {
+  let mut max_abs = 0.0
+  for u in 0..<m {
+    let v = series[start + u]
+    if !finite_val(v) {
+      return (false, false, 0.0, 0.0, 0.0)
+    }
+    let a = v.abs()
+    if a > max_abs {
+      max_abs = a
+    }
+  }
+  if max_abs == 0.0 {
+    return (true, true, 0.0, 0.0, 0.0)
+  }
+  let s_anc = series[start] / max_abs
+  let mut count = 0
+  let mut s_rel_mean = 0.0
+  let mut s_m2 = 0.0
+  for u in 0..<m {
+    let x = series[start + u] / max_abs - s_anc
+    count += 1
+    let delta = x - s_rel_mean
+    s_rel_mean += delta / count.to_double()
+    let delta2 = x - s_rel_mean
+    s_m2 += delta * delta2
+  }
+  let m_f = m.to_double()
+  let scaled_var = if s_m2 > 0.0 { s_m2 / m_f } else { 0.0 }
+  let sigma = scaled_var.sqrt() * max_abs
+  let is_flat = sigma <= sigma_threshold
+  let mean_hi = (s_anc + s_rel_mean) * max_abs
+  (true, is_flat, mean_hi, 0.0, if is_flat { 0.0 } else { sigma })
+}
+
+///|
 fn compute_segment_welford(
   series : Array[Double],
   seg_start : Int,
@@ -125,6 +168,27 @@ fn compute_segment_welford(
       (hi, lo, combined_m2)
     }
     let variance = if m2_val > 0.0 { m2_val / m_f } else { 0.0 }
+    if !finite_val(mean_hi) ||
+      !finite_val(mean_lo) ||
+      !finite_val(m2_val) ||
+      !finite_val(variance) {
+      let (ok_s, flat_s, mh_s, ml_s, sig_s) = safe_window_stats_scaled(
+        series, out_idx, m, sigma_threshold,
+      )
+      valid[out_idx] = ok_s
+      flat[out_idx] = flat_s
+      means[out_idx] = mh_s
+      means_lo[out_idx] = ml_s
+      sigmas[out_idx] = sig_s
+      if ok_s {
+        v_cnt += 1
+        if flat_s {
+          f_cnt += 1
+        }
+      }
+      u += 1
+      continue
+    }
     let sigma_val = variance.sqrt()
     let is_flat = sigma_val <= sigma_threshold
     valid[out_idx] = true

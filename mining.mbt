@@ -151,7 +151,11 @@ pub fn top_motifs(
     apply_exclusion_mask(masked, partner, ez)
 
     let radius_cap = {
-      let scaled = if partner_d == 0.0 { 0.0 } else { partner_d * radius_ratio }
+      let scaled = if partner_d <= 0.0 {
+        1.0e-7
+      } else {
+        partner_d * radius_ratio
+      }
       if scaled < max_distance {
         scaled
       } else {

@@ -1,4 +1,4 @@
-"""Exercise real-data CLI jobs, byte-repeatability, and 20 adversarial/boundary rejections."""
+"""Exercise real-data CLI jobs, byte-repeatability, and 21 adversarial/boundary rejections."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -74,6 +74,7 @@ def main():
         ("motifs_zero_k", {"format": "moonstump/1", "mode": "stump", "window_size": 3, "top_k_motifs": 0, "series": [1, 2, 3, 4, 5, 6]}),
         ("fluss_num_regimes_one", {"format": "moonstump/1", "mode": "fluss", "mp_index": [2, 3, 0, 1], "subseq_len": 2, "num_regimes": 1, "excl_factor": 1}),
         ("fluss_index_oob", {"format": "moonstump/1", "mode": "fluss", "mp_index": [0, 99, 1, 2], "subseq_len": 2, "num_regimes": 2, "excl_factor": 1}),
+        ("fluss_index_neg_two", {"format": "moonstump/1", "mode": "fluss", "mp_index": [-2, 1, 0, 2], "subseq_len": 2, "num_regimes": 2, "excl_factor": 1}),
         ("fluss_custom_iac_len", {"format": "moonstump/1", "mode": "fluss", "mp_index": [2, 3, 0, 1], "subseq_len": 2, "num_regimes": 2, "excl_factor": 1, "custom_iac": [1.0, 1.0]}),
     ]
 

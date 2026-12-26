@@ -64,10 +64,10 @@ pub fn fluss(
   let mut valid_arcs = 0
   for i in 0..<n {
     let j = mp_index[i]
-    if j < 0 {
+    if j == -1 {
       continue
     }
-    if j >= n {
+    if j < -1 || j >= n {
       raise InvalidArgument(
         "mp_index[\{i}] = \{j} is out of bounds for profile length \{n}",
       )

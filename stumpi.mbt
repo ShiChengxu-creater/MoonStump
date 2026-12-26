@@ -25,6 +25,7 @@ pub struct Stumpi {
   priv egress : Bool
   priv config : StumpConfig
   priv mut step_count : Int
+  priv mut evaluated_pairs : Int64
   priv buffer : Array[Double]
   priv valid : Array[Bool]
   priv flat : Array[Bool]
@@ -78,10 +79,67 @@ fn single_window_stats(
   }
   let m_f = m.to_double()
   let variance = if m2 > 0.0 { m2 / m_f } else { 0.0 }
+  if !finite_val(rel_mean) || !finite_val(m2) || !finite_val(variance) {
+    return safe_window_stats_scaled(buf, start, m, sigma_threshold)
+  }
   let sigma = variance.sqrt()
   let is_flat = sigma <= sigma_threshold
   let (mean_hi, mean_lo) = two_sum(anchor, rel_mean)
+  if !finite_val(mean_hi) || !finite_val(mean_lo) {
+    return safe_window_stats_scaled(buf, start, m, sigma_threshold)
+  }
   (true, is_flat, mean_hi, mean_lo, if is_flat { 0.0 } else { sigma })
+}
+
+///|
+fn incoming_tail_stats_scaled(
+  buf : Array[Double],
+  start : Int,
+  m : Int,
+  new_value : Double,
+  sigma_threshold : Double,
+) -> (Bool, Bool, Double, Double, Double) {
+  let mut max_abs = new_value.abs()
+  if !finite_val(new_value) {
+    return (false, false, 0.0, 0.0, 0.0)
+  }
+  for u in 0..<(m - 1) {
+    let v = buf[start + u]
+    if !finite_val(v) {
+      return (false, false, 0.0, 0.0, 0.0)
+    }
+    let a = v.abs()
+    if a > max_abs {
+      max_abs = a
+    }
+  }
+  if max_abs == 0.0 {
+    return (true, true, 0.0, 0.0, 0.0)
+  }
+  let s_anc = buf[start] / max_abs
+  let mut count = 0
+  let mut s_rel_mean = 0.0
+  let mut s_m2 = 0.0
+  for u in 0..<(m - 1) {
+    let x = buf[start + u] / max_abs - s_anc
+    count += 1
+    let delta = x - s_rel_mean
+    s_rel_mean += delta / count.to_double()
+    let delta2 = x - s_rel_mean
+    s_m2 += delta * delta2
+  }
+  let x_last = new_value / max_abs - s_anc
+  count += 1
+  let d1 = x_last - s_rel_mean
+  s_rel_mean += d1 / count.to_double()
+  let d2 = x_last - s_rel_mean
+  s_m2 += d1 * d2
+  let m_f = m.to_double()
+  let scaled_var = if s_m2 > 0.0 { s_m2 / m_f } else { 0.0 }
+  let sigma = scaled_var.sqrt() * max_abs
+  let is_flat = sigma <= sigma_threshold
+  let mean_hi = (s_anc + s_rel_mean) * max_abs
+  (true, is_flat, mean_hi, 0.0, if is_flat { 0.0 } else { sigma })
 }
 
 ///|
@@ -120,9 +178,15 @@ fn incoming_tail_stats(
   m2 += d1 * d2
   let m_f = m.to_double()
   let variance = if m2 > 0.0 { m2 / m_f } else { 0.0 }
+  if !finite_val(rel_mean) || !finite_val(m2) || !finite_val(variance) {
+    return incoming_tail_stats_scaled(buf, start, m, new_value, sigma_threshold)
+  }
   let sigma = variance.sqrt()
   let is_flat = sigma <= sigma_threshold
   let (mean_hi, mean_lo) = two_sum(anchor, rel_mean)
+  if !finite_val(mean_hi) || !finite_val(mean_lo) {
+    return incoming_tail_stats_scaled(buf, start, m, new_value, sigma_threshold)
+  }
   (true, is_flat, mean_hi, mean_lo, if is_flat { 0.0 } else { sigma })
 }
 
@@ -172,18 +236,20 @@ fn window_pair_distance(
   } else if flat[i] || flat[j] {
     z_dist_from_cov(0.0, m_f, sqrt_m, flat[i], 0.0, flat[j], 0.0)
   } else {
-    let cov = direct_centered_cov(
+    let corr = direct_corr(
       buf,
       i,
       means[i],
       means_lo[i],
+      sigmas[i],
       buf,
       j,
       means[j],
       means_lo[j],
+      sigmas[j],
       m,
     )
-    z_dist_from_cov(cov, m_f, sqrt_m, false, sigmas[i], false, sigmas[j])
+    corr_to_z_dist(corr, m_f)
   }
 }
 
@@ -212,9 +278,9 @@ pub fn Stumpi::new(
   let tail = l - 1
   let tail_cov = Array::make(l, 0.0)
   let tail_cov_valid = Array::make(l, false)
-  if valid[tail] && !flat[tail] {
+  if valid[tail] && !flat[tail] && sigmas[tail] <= 1.0e140 {
     for i in 0..<l {
-      if valid[i] && !flat[i] {
+      if valid[i] && !flat[i] && sigmas[i] <= 1.0e140 {
         tail_cov[i] = direct_centered_cov(
           buf,
           i,
@@ -236,6 +302,7 @@ pub fn Stumpi::new(
     egress,
     config,
     step_count: 0,
+    evaluated_pairs: mp.evaluated_pairs(),
     buffer: buf,
     valid,
     flat,
@@ -310,6 +377,8 @@ pub fn Stumpi::update(
   let prev_tail_first = self.buffer[prev_tail_idx]
 
   let mut repairs = 0
+  let force_reanchor = (self.step_count + 1) % 256 == 0
+  let mut step_evals = 0L
 
   if !self.egress {
     self.buffer.push(new_value)
@@ -343,7 +412,13 @@ pub fn Stumpi::update(
     }
 
     if v_new {
-      let can_recur_tail = !f_new && prev_tail_valid && !prev_tail_flat
+      let new_huge = sigma_new > 1.0e140
+      let can_recur_tail = !force_reanchor &&
+        !f_new &&
+        !new_huge &&
+        prev_tail_valid &&
+        !prev_tail_flat &&
+        self.sigmas[prev_tail_idx] <= 1.0e140
       let df_tail = if can_recur_tail {
         0.5 * (new_value - prev_tail_first)
       } else {
@@ -364,6 +439,21 @@ pub fn Stumpi::update(
         }
         let dist = if f_new || self.flat[i] {
           z_dist_from_cov(0.0, m_f, sqrt_m, self.flat[i], 0.0, f_new, 0.0)
+        } else if new_huge || self.sigmas[i] > 1.0e140 {
+          let corr = direct_corr(
+            self.buffer,
+            i,
+            self.means[i],
+            self.means_lo[i],
+            self.sigmas[i],
+            self.buffer,
+            new_idx,
+            mean_new_hi,
+            mean_new_lo,
+            sigma_new,
+            m,
+          )
+          corr_to_z_dist(corr, m_f)
         } else {
           let cov = if can_recur_tail &&
             i > 0 &&
@@ -381,7 +471,10 @@ pub fn Stumpi::update(
             let t1 = df_i * dg_tail
             let t2 = df_tail * dg_i
             let scale = m_f * self.sigmas[i] * sigma_new
-            if prev_c.abs() + t1.abs() + t2.abs() > 64.0 * scale {
+            let cand_c = prev_c + t1 + t2
+            if !finite_val(cand_c) ||
+              !finite_val(scale) ||
+              !(prev_c.abs() + t1.abs() + t2.abs() <= 64.0 * scale) {
               direct_centered_cov(
                 self.buffer,
                 i,
@@ -394,7 +487,7 @@ pub fn Stumpi::update(
                 m,
               )
             } else {
-              prev_c + t1 + t2
+              cand_c
             }
           } else {
             direct_centered_cov(
@@ -422,6 +515,7 @@ pub fn Stumpi::update(
           )
         }
         if new_idx - i > ez {
+          step_evals += 1L
           update_neighbor(
             self.right_profile,
             self.right_index,
@@ -441,7 +535,7 @@ pub fn Stumpi::update(
           update_neighbor(self.left_profile, self.left_index, new_idx, dist, i)
         }
       }
-      if !f_new {
+      if !f_new && !new_huge {
         next_cov[new_idx] = m_f * sigma_new * sigma_new
         next_ok[new_idx] = true
       }
@@ -474,6 +568,7 @@ pub fn Stumpi::update(
       new_value,
       self.config.sigma_threshold_value(),
     )
+    let new_huge = sigma_new > 1.0e140
 
     let next_cov = self.tail_cov_scratch
     let next_ok = self.tail_cov_ok_scratch
@@ -482,8 +577,14 @@ pub fn Stumpi::update(
       next_ok[u] = false
     }
 
-    // Phase 1: advance MPX tail covariances using pre-shift buffer & means
-    if v_new && !f_new && prev_tail_valid && !prev_tail_flat {
+    // Phase 1: advance MPX tail covariances using pre-shift buffer & means (re-anchors every 256 steps)
+    if !force_reanchor &&
+      v_new &&
+      !f_new &&
+      !new_huge &&
+      prev_tail_valid &&
+      !prev_tail_flat &&
+      self.sigmas[prev_tail_idx] <= 1.0e140 {
       let df_tail = 0.5 * (new_value - prev_tail_first)
       let dg_tail = new_value -
         mean_new_hi -
@@ -492,6 +593,7 @@ pub fn Stumpi::update(
       for u in 0..<new_idx {
         if self.valid[u + 1] &&
           !self.flat[u + 1] &&
+          self.sigmas[u + 1] <= 1.0e140 &&
           self.valid[u] &&
           !self.flat[u] &&
           self.tail_cov_valid[u] {
@@ -506,8 +608,11 @@ pub fn Stumpi::update(
           let t1 = df_u * dg_tail
           let t2 = df_tail * dg_u
           let scale = m_f * self.sigmas[u + 1] * sigma_new
-          if prev_c.abs() + t1.abs() + t2.abs() <= 64.0 * scale {
-            next_cov[u] = prev_c + t1 + t2
+          let cand_c = prev_c + t1 + t2
+          if finite_val(cand_c) &&
+            finite_val(scale) &&
+            prev_c.abs() + t1.abs() + t2.abs() <= 64.0 * scale {
+            next_cov[u] = cand_c
             next_ok[u] = true
           }
         }
@@ -571,6 +676,9 @@ pub fn Stumpi::update(
           let max_v = u - ez
           let mut v = 0
           while v < max_v {
+            if self.valid[v] {
+              step_evals += 1L
+            }
             let d = window_pair_distance(
               self.buffer,
               self.valid,
@@ -601,6 +709,21 @@ pub fn Stumpi::update(
         }
         let dist = if f_new || self.flat[u] {
           z_dist_from_cov(0.0, m_f, sqrt_m, self.flat[u], 0.0, f_new, 0.0)
+        } else if new_huge || self.sigmas[u] > 1.0e140 {
+          let corr = direct_corr(
+            self.buffer,
+            u,
+            self.means[u],
+            self.means_lo[u],
+            self.sigmas[u],
+            self.buffer,
+            new_idx,
+            mean_new_hi,
+            mean_new_lo,
+            sigma_new,
+            m,
+          )
+          corr_to_z_dist(corr, m_f)
         } else {
           let cov = if next_ok[u] {
             next_cov[u]
@@ -631,6 +754,7 @@ pub fn Stumpi::update(
           )
         }
         if new_idx - u > ez {
+          step_evals += 1L
           update_neighbor(
             self.right_profile,
             self.right_index,
@@ -641,7 +765,7 @@ pub fn Stumpi::update(
           update_neighbor(self.left_profile, self.left_index, new_idx, dist, u)
         }
       }
-      if !f_new {
+      if !f_new && !new_huge {
         next_cov[new_idx] = m_f * sigma_new * sigma_new
         next_ok[new_idx] = true
       }
@@ -668,6 +792,7 @@ pub fn Stumpi::update(
   }
 
   self.step_count += 1
+  self.evaluated_pairs += step_evals
   let last = self.profile.length() - 1
   {
     step_count: self.step_count,
@@ -703,7 +828,7 @@ pub fn Stumpi::snapshot(self : Stumpi) -> MatrixProfile {
     right_index: self.right_index.copy(),
     valid_windows: v_cnt,
     flat_windows: f_cnt,
-    evaluated_pairs: 0L,
+    evaluated_pairs: self.evaluated_pairs,
   }
 }
 

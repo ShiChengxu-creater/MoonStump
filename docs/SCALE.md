@@ -43,3 +43,16 @@ Reproduced via `python tools/benchmark.py --sizes 256,1024,4096 --repeats 3 --in
 | `stump_1024` | `1,024` | `32` | `484,620` | `0.1104` | `0.1088 / 0.1109` | `53.09` |
 | `stump_4096` | `4,096` | `32` | `8,227,596` | `0.3216` | `0.2991 / 0.3524` | `67.82` |
 | `stumpi_egress_200w_400s` | `600` | `24` | `70,400` | `0.1201` | `0.1199 / 0.1332` | `54.89` |
+
+## 4. Three-Backend Compiled `--release` Parity & Footprint (`native` vs `wasm-gc` vs `js`)
+
+Reproduced via `python tools/parity_bench.py --repeats 3` (invoking the compiled `--release` executable directly on `native`, `moonrun` on `wasm-gc`, and `node` on `js`, without `moon build` overhead; OS peak RSS sampled every `5 ms`):
+
+| Workload | `native` Median / Peak RSS | `wasm-gc` Median / Peak RSS | `js` (Node) Median / Peak RSS | Cross-Target Parity |
+| --- | ---: | ---: | ---: | --- |
+| `co2_real_self_join` ($n=520, m=52$, 59 NaNs) | `0.0316 s` / `8.92 MiB` | `0.0542 s` / `21.60 MiB` | `0.1085 s` / `48.43 MiB` | **Byte-identical (`0.0`)** |
+| `elnino_real_stumpi_egress` (60-step sliding) | `0.0208 s` / `8.92 MiB` | `0.0342 s` / `21.05 MiB` | `0.1027 s` / `49.15 MiB` | **Byte-identical (`0.0`)** |
+| `sunspots_real_fluss` ($n=309, m=11$, cut=`217`) | `0.0244 s` / `8.90 MiB` | `0.0468 s` / `20.50 MiB` | `0.0958 s` / `47.89 MiB` | **Byte-identical (`0.0`)** |
+| `stump_1024_m32` (484,620 pairs) | `0.0364 s` / `8.98 MiB` | `0.0762 s` / `25.34 MiB` | `0.1095 s` / `49.00 MiB` | **Byte-identical (`0.0`)** |
+
+All four workloads produce **byte-for-byte identical JSON outputs (identical SHA-256, `0.0` numerical diff)** across `native`, `wasm-gc`, and `js`, while `native` executes in `21–36 ms` under `9 MiB` peak RSS and `wasm-gc` executes in `34–76 ms` under `26 MiB` peak RSS.
