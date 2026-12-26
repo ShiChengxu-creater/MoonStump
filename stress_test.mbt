@@ -474,3 +474,216 @@ test "returned arrays are detached copies and never alias internal state" {
   assert_eq(seg.cac()[0], 1.0)
   assert_true(seg.regime_locations()[0] >= 0)
 }
+
+///|
+test "extreme 1e200 magnitude scale immunity across stats, MASS, stump, stump_ab, and Stumpi" {
+  let base : Array[Double] = [
+    1.0, -2.0, 3.5, 0.5, -1.5, 4.0, 1.0, -2.0, 3.5, 0.5, -3.0, 2.5, 0.25, -4.5, 1.5,
+    -0.5, 1.0, -2.0, 3.5, 0.5, 2.0, -1.0, 0.75, -2.25,
+  ]
+  let huge : Array[Double] = []
+  let shifted : Array[Double] = []
+  for v in base {
+    huge.push(v * 1.0e200)
+    shifted.push(1.0e8 + v)
+  }
+  let m = 4
+
+  // SeriesStats & MASS
+  let stats_h = @moonstump.SeriesStats::prepare(huge, m)
+  assert_eq(stats_h.valid_window_count(), base.length() - m + 1)
+  assert_eq(stats_h.flat_window_count(), 0)
+  let q_b = [base[0], base[1], base[2], base[3]]
+  let q_h = [huge[0], huge[1], huge[2], huge[3]]
+  let dp_b = @moonstump.distance_profile(q_b, base)
+  let dp_h = @moonstump.distance_profile(q_h, huge)
+  assert_true(dp_h.nearest_distance() <= 1.0e-7)
+  for k in 0..<dp_b.length() {
+    let d_h = dp_h.distances()[k]
+    assert_true(!d_h.is_nan() && !d_h.is_inf())
+    assert_true((d_h - dp_b.distances()[k]).abs() <= 1.0e-7)
+  }
+  // Unique-match query verifies exact nearest_index parity under 1e200 scaling
+  let uq_b = [base[2], base[3], base[4], base[5]]
+  let uq_h = [huge[2], huge[3], huge[4], huge[5]]
+  assert_eq(
+    @moonstump.distance_profile(uq_h, huge).nearest_index(),
+    @moonstump.distance_profile(uq_b, base).nearest_index(),
+  )
+
+  // Self-join stump
+  let mp_b = @moonstump.stump(base, m)
+  let mp_h = @moonstump.stump(huge, m)
+  for k in 0..<mp_b.length() {
+    let d_h = mp_h.profile()[k]
+    assert_true(!d_h.is_nan() && !d_h.is_inf())
+    assert_true((d_h - mp_b.profile()[k]).abs() <= 1.0e-7)
+  }
+
+  // Cross-series AB-join: huge vs huge AND huge vs 1e8 DC-offset normal scale
+  let ab_b = @moonstump.stump_ab(base, base, m)
+  let ab_hh = @moonstump.stump_ab(huge, huge, m)
+  let ab_hs = @moonstump.stump_ab(huge, shifted, m)
+  for k in 0..<ab_b.length_a() {
+    assert_true(!ab_hh.profile_ab()[k].is_nan())
+    assert_true(!ab_hs.profile_ab()[k].is_nan())
+    assert_true((ab_hh.profile_ab()[k] - ab_b.profile_ab()[k]).abs() <= 1.0e-7)
+    assert_true((ab_hs.profile_ab()[k] - ab_b.profile_ab()[k]).abs() <= 1.0e-7)
+  }
+
+  // Streaming Stumpi (growing and sliding egress) on 1e200 values
+  let init_h : Array[Double] = []
+  for i in 0..<12 {
+    init_h.push(huge[i])
+  }
+  let grow_h = @moonstump.Stumpi::new(init_h, m, egress=false)
+  let slide_h = @moonstump.Stumpi::new(init_h, m, egress=true)
+  for i in 12..<huge.length() {
+    let rg = grow_h.update(huge[i])
+    let rs = slide_h.update(huge[i])
+    assert_true(!rg.latest_distance().is_nan())
+    assert_true(!rs.latest_distance().is_nan())
+  }
+  let snap_g = grow_h.snapshot()
+  for k in 0..<mp_h.length() {
+    assert_true((snap_g.profile()[k] - mp_h.profile()[k]).abs() <= 1.0e-7)
+  }
+}
+
+///|
+test "long-horizon 600-step Stumpi periodic re-anchor and evaluated_pairs accounting" {
+  let rng = SeededRng::new(20261226UL)
+  let warmup = 48
+  let steps = 600
+  let m = 8
+  let full : Array[Double] = []
+  for i in 0..<(warmup + steps) {
+    let p1 = (i % 17 - 8).to_double() * 0.25
+    let p2 = (i % 29 - 14).to_double() * 0.1
+    let base = p1 * p1 - 0.5 * p2 + (rng.next_unit() - 0.5) * 0.8
+    full.push(base)
+  }
+  let init : Array[Double] = []
+  for i in 0..<warmup {
+    init.push(full[i])
+  }
+  let slide = @moonstump.Stumpi::new(init, m, egress=true)
+  let grow = @moonstump.Stumpi::new(init, m, egress=false)
+  let mut prev_eval_s = slide.snapshot().evaluated_pairs()
+  let mut prev_eval_g = grow.snapshot().evaluated_pairs()
+  assert_true(prev_eval_s > 0L)
+  assert_true(prev_eval_g > 0L)
+
+  for step in 0..<steps {
+    let v = full[warmup + step]
+    ignore(slide.update(v))
+    let cur_eval_s = slide.snapshot().evaluated_pairs()
+    assert_true(cur_eval_s > prev_eval_s)
+    prev_eval_s = cur_eval_s
+
+    if step < 280 {
+      ignore(grow.update(v))
+      let cur_eval_g = grow.snapshot().evaluated_pairs()
+      assert_true(cur_eval_g > prev_eval_g)
+      prev_eval_g = cur_eval_g
+    }
+
+    // Audit across 256-step and 512-step periodic re-anchor boundaries and final step
+    let s1 = step + 1
+    if s1 == 255 || s1 == 256 || s1 == 257 || s1 == 512 || s1 == steps {
+      let win : Array[Double] = []
+      let start = s1
+      for k in start..<(start + warmup) {
+        win.push(full[k])
+      }
+      let want = @moonstump.stump(win, m)
+      let got = slide.snapshot()
+      for k in 0..<want.length() {
+        assert_true((got.profile()[k] - want.profile()[k]).abs() <= 1.0e-7)
+      }
+    }
+  }
+  assert_eq(slide.step_count(), 600)
+  // Verify growing stream also stayed accurate past step 256 re-anchor
+  let prefix : Array[Double] = []
+  for k in 0..<(warmup + 280) {
+    prefix.push(full[k])
+  }
+  let want_g = @moonstump.stump(prefix, m)
+  let got_g = grow.snapshot()
+  for k in 0..<want_g.length() {
+    assert_true((got_g.profile()[k] - want_g.profile()[k]).abs() <= 1.0e-7)
+  }
+}
+
+///|
+test "top_motifs captures 3rd affine copy under 1e8 DC offset and validates mining args" {
+  let dc = 1.0e8
+  let pat = [0.0, 1.5, 4.0, 0.5, 2.5]
+  let ts : Array[Double] = [
+    dc + pat[0],
+    dc + pat[1],
+    dc + pat[2],
+    dc + pat[3],
+    dc + pat[4],
+    dc - 3.0,
+    dc + 5.0,
+    dc - 2.0,
+    dc + pat[0],
+    dc + pat[1],
+    dc + pat[2],
+    dc + pat[3],
+    dc + pat[4],
+    dc + 4.5,
+    dc - 4.0,
+    dc + 1.0,
+    dc + 3.7 * pat[0] - 12.3,
+    dc + 3.7 * pat[1] - 12.3,
+    dc + 3.7 * pat[2] - 12.3,
+    dc + 3.7 * pat[3] - 12.3,
+    dc + 3.7 * pat[4] - 12.3,
+  ]
+  let mp = @moonstump.stump(ts, 5)
+  let rep = @moonstump.top_motifs(mp, ts, 1, max_matches=5)
+  assert_eq(rep.motifs().length(), 1)
+  assert_eq(rep.motifs()[0].occurrences().length(), 3)
+
+  // Parameter validation on top_motifs and top_discords
+  try @moonstump.top_motifs(mp, ts, 1, max_matches=1) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("max_matches < 2 accepted")
+  }
+  try @moonstump.top_motifs(mp, ts, 1, max_distance=-0.5) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("negative max_distance accepted")
+  }
+  try @moonstump.top_motifs(mp, ts, 1, radius_ratio=0.5) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("radius_ratio < 1 accepted")
+  }
+  try @moonstump.top_motifs(mp, [1.0, 2.0, 3.0], 1) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("mismatched series length accepted")
+  }
+  try @moonstump.top_discords(mp, 1, min_separation=Some(-1)) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("negative min_separation accepted")
+  }
+}
+
+///|
+test "fluss rejects invalid negative mp_index values below -1" {
+  try @moonstump.fluss([-2, 0, 1, 2], 2, 2, excl_factor=1) catch {
+    e => assert_true(e is @moonstump.InvalidArgument(_))
+  } noraise {
+    _ => fail("mp_index < -1 accepted")
+  }
+  // Sentinel -1 remains valid and skipped
+  let ok = @moonstump.fluss([-1, 2, 1, -1], 2, 2, excl_factor=1)
+  assert_eq(ok.arc_counts()[1], 2)
+}

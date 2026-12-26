@@ -37,11 +37,12 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Check, build, test, examples, reference and package consumer
         run: python tools/verify.py --target ${{ matrix.target }}
-      - name: Differential check against upstream STUMPY, scale, and regression smoke
+      - name: Differential check against upstream STUMPY, cross-backend parity, scale, and regression smoke
         if: matrix.target == 'js'
         run: |
           python -m pip install -r requirements-reference.txt
           python tools/stumpy_verify.py
+          python tools/parity_bench.py --repeats 1
           python tools/benchmark.py --sizes 256,512 --repeats 1 --include-stream
           python tools/compare_performance.py --baseline 64d48c7 --smoke --repeats 1
       - name: Save verification evidence
