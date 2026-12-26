@@ -119,6 +119,8 @@ def unpack(data: bytes, destination: Path) -> int:
         "fluss.mbt",
         "exchange/moon.pkg",
         "examples/co2_seasonality/main.mbt",
+        "examples/co2_monitoring/main.mbt",
+        "examples/scale_bench/main.mbt",
     }
     assert required <= names, required - names
     return len(names)

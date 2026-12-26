@@ -8,6 +8,7 @@ from common import ROOT, evidence_base, run
 
 EXPECTED_EXAMPLES = {
     "co2_seasonality": ["co2_seasonality: len=209 valid=49 skipped_nan=160 motif=(133,181)"],
+    "co2_monitoring": ["co2_monitoring: weeks=2284 valid=1767 skipped_nan=466 stream_steps=1764 repairs=22400 peak_step=244 motif=(750,1272) regimes=[335,508]"],
     "elnino_stream": ["elnino_stream: steps=60 peak_step=30 ab_pairs=1813"],
     "sunspots_regime": ["sunspots_regime: profile_len=299 regime_cut=217 year=1917"],
 }
