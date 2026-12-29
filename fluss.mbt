@@ -1,13 +1,14 @@
 ///|
 /// Semantic regime segmentation output produced by `fluss` (Corrected Arc Crossings).
-pub struct FlussResult {
-  priv arc_counts : Array[Int]
-  priv ideal_arc_curve : Array[Double]
-  priv cac : Array[Double]
-  priv regime_locations : Array[Int]
-  priv exclusion_zone : Int
-  priv stop_reason : StopReason
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct FlussResult {
+  arc_counts : Array[Int32]
+  ideal_arc_curve : Array[Double]
+  cac : Array[Double]
+  regime_locations : Array[Int32]
+  exclusion_zone : Int32
+  stop_reason : StopReason
+}
 
 ///|
 pub extend FlussResult with Eq::{equal, not_equal}
@@ -19,11 +20,11 @@ pub extend FlussResult with @debug.Debug::{to_repr}
 /// Compute the Corrected Arc Curve (`CAC`) and extract up to `num_regimes - 1` regime change boundaries.
 /// If `custom_iac` is supplied (e.g., from upstream `stumpy._iac`), it is used directly as the baseline.
 pub fn fluss(
-  mp_index : Array[Int],
-  subseq_len : Int,
-  num_regimes : Int,
-  excl_factor? : Int = 5,
-  custom_iac? : Array[Double]? = None,
+  mp_index : Array[Int32],
+  subseq_len : Int32,
+  num_regimes : Int32,
+  excl_factor~ : Int32 = 5,
+  custom_iac~ : Array[Double]? = None,
 ) -> FlussResult raise StumpError {
   let n = mp_index.length()
   if n < 3 {
@@ -123,7 +124,7 @@ pub fn fluss(
   }
 
   let target_boundaries = num_regimes - 1
-  let locations : Array[Int] = []
+  let locations : Array[Int32] = []
   while locations.length() < target_boundaries {
     let mut best_k = -1
     let mut best_val = 2.0
@@ -166,10 +167,10 @@ pub fn fluss(
 /// Convenience method running `fluss` directly on a computed `MatrixProfile`.
 pub fn MatrixProfile::fluss(
   self : MatrixProfile,
-  num_regimes : Int,
-  subseq_len? : Int? = None,
-  excl_factor? : Int = 5,
-  custom_iac? : Array[Double]? = None,
+  num_regimes : Int32,
+  subseq_len~ : Int32? = None,
+  excl_factor~ : Int32 = 5,
+  custom_iac~ : Array[Double]? = None,
 ) -> FlussResult raise StumpError {
   let l_win = match subseq_len {
     Some(v) => v
@@ -179,7 +180,7 @@ pub fn MatrixProfile::fluss(
 }
 
 ///|
-pub fn FlussResult::arc_counts(self : FlussResult) -> Array[Int] {
+pub fn FlussResult::arc_counts(self : FlussResult) -> Array[Int32] {
   self.arc_counts.copy()
 }
 
@@ -194,12 +195,12 @@ pub fn FlussResult::cac(self : FlussResult) -> Array[Double] {
 }
 
 ///|
-pub fn FlussResult::regime_locations(self : FlussResult) -> Array[Int] {
+pub fn FlussResult::regime_locations(self : FlussResult) -> Array[Int32] {
   self.regime_locations.copy()
 }
 
 ///|
-pub fn FlussResult::exclusion_zone(self : FlussResult) -> Int {
+pub fn FlussResult::exclusion_zone(self : FlussResult) -> Int32 {
   self.exclusion_zone
 }
 

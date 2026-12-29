@@ -1,15 +1,16 @@
 ///|
 /// Bidirectional cross-series Matrix Profile (`AB-Join`) matching `A -> B` and `B -> A`.
-pub struct AbMatrixProfile {
-  priv window_size : Int
-  priv profile_ab : Array[Double]
-  priv index_ab : Array[Int]
-  priv profile_ba : Array[Double]
-  priv index_ba : Array[Int]
-  priv valid_windows_a : Int
-  priv valid_windows_b : Int
-  priv evaluated_pairs : Int64
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct AbMatrixProfile {
+  window_size : Int32
+  profile_ab : Array[Double]
+  index_ab : Array[Int32]
+  profile_ba : Array[Double]
+  index_ba : Array[Int32]
+  valid_windows_a : Int32
+  valid_windows_b : Int32
+  evaluated_pairs : Int64
+}
 
 ///|
 pub extend AbMatrixProfile with Eq::{equal, not_equal}
@@ -37,15 +38,15 @@ fn eval_ab_diagonal(
   df_b : Array[Double],
   dg_b : Array[Double],
   ok_b : Array[Bool],
-  start_i : Int,
-  start_j : Int,
-  diag_len : Int,
-  window_size : Int,
+  start_i : Int32,
+  start_j : Int32,
+  diag_len : Int32,
+  window_size : Int32,
   m_f : Double,
   corr_ab : Array[Double],
-  index_ab : Array[Int],
+  index_ab : Array[Int32],
   corr_ba : Array[Double],
-  index_ba : Array[Int],
+  index_ba : Array[Int32],
 ) -> Int64 {
   let reanchor_period = 256
   let mut have_cov = false
@@ -153,12 +154,12 @@ fn eval_ab_diagonal(
 pub fn stump_ab(
   series_a : Array[Double],
   series_b : Array[Double],
-  window_size : Int,
-  config? : StumpConfig = StumpConfig::default(),
+  window_size : Int32,
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> AbMatrixProfile raise StumpError {
   let l_a = config.check_series_budget(series_a.length(), window_size)
   let l_b = config.check_series_budget(series_b.length(), window_size)
-  let planned_pairs = Int64::from_int(l_a) * Int64::from_int(l_b)
+  let planned_pairs = l_a.to_int64() * l_b.to_int64()
   if planned_pairs > config.pair_evaluation_limit() {
     raise BudgetExceeded(
       "planned AB-join pairs \{planned_pairs} exceed max_pair_evaluations \{config.pair_evaluation_limit()}",
@@ -273,17 +274,17 @@ pub fn stump_ab(
 }
 
 ///|
-pub fn AbMatrixProfile::window_size(self : AbMatrixProfile) -> Int {
+pub fn AbMatrixProfile::window_size(self : AbMatrixProfile) -> Int32 {
   self.window_size
 }
 
 ///|
-pub fn AbMatrixProfile::length_a(self : AbMatrixProfile) -> Int {
+pub fn AbMatrixProfile::length_a(self : AbMatrixProfile) -> Int32 {
   self.profile_ab.length()
 }
 
 ///|
-pub fn AbMatrixProfile::length_b(self : AbMatrixProfile) -> Int {
+pub fn AbMatrixProfile::length_b(self : AbMatrixProfile) -> Int32 {
   self.profile_ba.length()
 }
 
@@ -293,7 +294,7 @@ pub fn AbMatrixProfile::profile_ab(self : AbMatrixProfile) -> Array[Double] {
 }
 
 ///|
-pub fn AbMatrixProfile::index_ab(self : AbMatrixProfile) -> Array[Int] {
+pub fn AbMatrixProfile::index_ab(self : AbMatrixProfile) -> Array[Int32] {
   self.index_ab.copy()
 }
 
@@ -303,17 +304,17 @@ pub fn AbMatrixProfile::profile_ba(self : AbMatrixProfile) -> Array[Double] {
 }
 
 ///|
-pub fn AbMatrixProfile::index_ba(self : AbMatrixProfile) -> Array[Int] {
+pub fn AbMatrixProfile::index_ba(self : AbMatrixProfile) -> Array[Int32] {
   self.index_ba.copy()
 }
 
 ///|
-pub fn AbMatrixProfile::valid_windows_a(self : AbMatrixProfile) -> Int {
+pub fn AbMatrixProfile::valid_windows_a(self : AbMatrixProfile) -> Int32 {
   self.valid_windows_a
 }
 
 ///|
-pub fn AbMatrixProfile::valid_windows_b(self : AbMatrixProfile) -> Int {
+pub fn AbMatrixProfile::valid_windows_b(self : AbMatrixProfile) -> Int32 {
   self.valid_windows_b
 }
 

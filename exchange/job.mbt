@@ -1,7 +1,8 @@
 ///|
+#derive(Debug)
 priv suberror RequestError {
   BadRequest(String)
-} derive(Debug)
+}
 
 ///|
 /// Execute a bounded JSON Matrix Profile job. Always returns an `ok` / `error` JSON envelope.
@@ -100,7 +101,7 @@ fn as_finite_number(value : Json) -> Double raise RequestError {
 }
 
 ///|
-fn as_int(value : Json) -> Int raise RequestError {
+fn as_int(value : Json) -> Int32 raise RequestError {
   let n = as_finite_number(value)
   if n < -100_000_000.0 || n > 100_000_000.0 || n.to_int().to_double() != n {
     raise BadRequest("expected an exact integer")
@@ -136,7 +137,7 @@ fn as_series(value : Json) -> Array[Double] raise RequestError {
 }
 
 ///|
-fn as_int_array(value : Json) -> Array[Int] raise RequestError {
+fn as_int_array(value : Json) -> Array[Int32] raise RequestError {
   match value {
     Array(items) => {
       let out = Array::make(items.length(), 0)
@@ -168,7 +169,7 @@ fn json_double_array(arr : Array[Double]) -> Json {
 }
 
 ///|
-fn json_int_array(arr : Array[Int]) -> Json {
+fn json_int_array(arr : Array[Int32]) -> Json {
   let out : Array[Json] = []
   for v in arr {
     out.push(Json::number(v.to_double()))

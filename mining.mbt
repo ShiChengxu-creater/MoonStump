@@ -1,12 +1,13 @@
 ///|
 /// A discovered non-overlapping motif pair and its radius-matched occurrences.
-pub struct MotifGroup {
-  priv primary_a : Int
-  priv primary_b : Int
-  priv distance : Double
-  priv occurrences : Array[Int]
-  priv occurrence_distances : Array[Double]
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct MotifGroup {
+  primary_a : Int32
+  primary_b : Int32
+  distance : Double
+  occurrences : Array[Int32]
+  occurrence_distances : Array[Double]
+}
 
 ///|
 pub extend MotifGroup with Eq::{equal, not_equal}
@@ -15,11 +16,12 @@ pub extend MotifGroup with Eq::{equal, not_equal}
 pub extend MotifGroup with @debug.Debug::{to_repr}
 
 ///|
-pub struct MotifReport {
-  priv motifs : Array[MotifGroup]
-  priv exclusion_zone : Int
-  priv stop_reason : StopReason
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct MotifReport {
+  motifs : Array[MotifGroup]
+  exclusion_zone : Int32
+  stop_reason : StopReason
+}
 
 ///|
 pub extend MotifReport with Eq::{equal, not_equal}
@@ -29,11 +31,12 @@ pub extend MotifReport with @debug.Debug::{to_repr}
 
 ///|
 /// A discovered anomalous subsequence (discord) with maximal finite nearest-neighbor distance.
-pub struct DiscordItem {
-  priv index : Int
-  priv nearest_neighbor_index : Int
-  priv distance : Double
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct DiscordItem {
+  index : Int32
+  nearest_neighbor_index : Int32
+  distance : Double
+}
 
 ///|
 pub extend DiscordItem with Eq::{equal, not_equal}
@@ -42,12 +45,13 @@ pub extend DiscordItem with Eq::{equal, not_equal}
 pub extend DiscordItem with @debug.Debug::{to_repr}
 
 ///|
-pub struct DiscordReport {
-  priv discords : Array[DiscordItem]
-  priv exclusion_zone : Int
-  priv skipped_invalid : Int
-  priv stop_reason : StopReason
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct DiscordReport {
+  discords : Array[DiscordItem]
+  exclusion_zone : Int32
+  skipped_invalid : Int32
+  stop_reason : StopReason
+}
 
 ///|
 pub extend DiscordReport with Eq::{equal, not_equal}
@@ -56,7 +60,11 @@ pub extend DiscordReport with Eq::{equal, not_equal}
 pub extend DiscordReport with @debug.Debug::{to_repr}
 
 ///|
-fn apply_exclusion_mask(masked : Array[Bool], center : Int, ez : Int) -> Unit {
+fn apply_exclusion_mask(
+  masked : Array[Bool],
+  center : Int32,
+  ez : Int32,
+) -> Unit {
   let len = masked.length()
   let lo = if center - ez > 0 { center - ez } else { 0 }
   let hi = if center + ez < len - 1 { center + ez } else { len - 1 }
@@ -72,11 +80,11 @@ fn apply_exclusion_mask(masked : Array[Bool], center : Int, ez : Int) -> Unit {
 pub fn top_motifs(
   mp : MatrixProfile,
   series : Array[Double],
-  k : Int,
-  max_distance? : Double = 1.0 / 0.0,
-  max_matches? : Int = 10,
-  radius_ratio? : Double = 2.0,
-  config? : StumpConfig = StumpConfig::default(),
+  k : Int32,
+  max_distance~ : Double = 1.0 / 0.0,
+  max_matches~ : Int32 = 10,
+  radius_ratio~ : Double = 2.0,
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> MotifReport raise StumpError {
   if k < 1 {
     raise InvalidArgument("k must be at least 1")
@@ -144,7 +152,7 @@ pub fn top_motifs(
       continue
     }
 
-    let occ_idx : Array[Int] = [seed, partner]
+    let occ_idx : Array[Int32] = [seed, partner]
     let occ_dist : Array[Double] = [0.0, partner_d]
     apply_exclusion_mask(local_mask, partner, ez)
     apply_exclusion_mask(masked, seed, ez)
@@ -211,8 +219,8 @@ pub fn top_motifs(
 /// Windows invalidated by `NaN`/`Infinity` are skipped and counted in `skipped_invalid`.
 pub fn top_discords(
   mp : MatrixProfile,
-  k : Int,
-  min_separation? : Int? = None,
+  k : Int32,
+  min_separation~ : Int32? = None,
 ) -> DiscordReport raise StumpError {
   if k < 1 {
     raise InvalidArgument("k must be at least 1")
@@ -274,7 +282,7 @@ pub fn top_discords(
 }
 
 ///|
-pub fn MotifGroup::primary_pair(self : MotifGroup) -> (Int, Int) {
+pub fn MotifGroup::primary_pair(self : MotifGroup) -> (Int32, Int32) {
   (self.primary_a, self.primary_b)
 }
 
@@ -284,7 +292,7 @@ pub fn MotifGroup::distance(self : MotifGroup) -> Double {
 }
 
 ///|
-pub fn MotifGroup::occurrences(self : MotifGroup) -> Array[Int] {
+pub fn MotifGroup::occurrences(self : MotifGroup) -> Array[Int32] {
   self.occurrences.copy()
 }
 
@@ -299,7 +307,7 @@ pub fn MotifReport::motifs(self : MotifReport) -> Array[MotifGroup] {
 }
 
 ///|
-pub fn MotifReport::exclusion_zone(self : MotifReport) -> Int {
+pub fn MotifReport::exclusion_zone(self : MotifReport) -> Int32 {
   self.exclusion_zone
 }
 
@@ -309,12 +317,12 @@ pub fn MotifReport::stop_reason(self : MotifReport) -> StopReason {
 }
 
 ///|
-pub fn DiscordItem::index(self : DiscordItem) -> Int {
+pub fn DiscordItem::index(self : DiscordItem) -> Int32 {
   self.index
 }
 
 ///|
-pub fn DiscordItem::nearest_neighbor_index(self : DiscordItem) -> Int {
+pub fn DiscordItem::nearest_neighbor_index(self : DiscordItem) -> Int32 {
   self.nearest_neighbor_index
 }
 
@@ -329,12 +337,12 @@ pub fn DiscordReport::discords(self : DiscordReport) -> Array[DiscordItem] {
 }
 
 ///|
-pub fn DiscordReport::exclusion_zone(self : DiscordReport) -> Int {
+pub fn DiscordReport::exclusion_zone(self : DiscordReport) -> Int32 {
   self.exclusion_zone
 }
 
 ///|
-pub fn DiscordReport::skipped_invalid(self : DiscordReport) -> Int {
+pub fn DiscordReport::skipped_invalid(self : DiscordReport) -> Int32 {
   self.skipped_invalid
 }
 

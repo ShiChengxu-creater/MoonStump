@@ -1,11 +1,12 @@
 ///|
 /// Output of a single-query Z-normalized Euclidean distance profile (`MASS`).
-pub struct DistanceProfile {
-  priv distances : Array[Double]
-  priv nearest_index : Int
-  priv nearest_distance : Double
-  priv valid_candidates : Int
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct DistanceProfile {
+  distances : Array[Double]
+  nearest_index : Int32
+  nearest_distance : Double
+  valid_candidates : Int32
+}
 
 ///|
 pub extend DistanceProfile with Eq::{equal, not_equal}
@@ -30,16 +31,16 @@ fn clamp_corr(raw : Double) -> Double {
 /// Overflow-safe direct Z-normalized Pearson correlation between windows `a[i..i+m)` and `b[j..j+m)`.
 fn direct_corr(
   a : Array[Double],
-  i : Int,
+  i : Int32,
   mean_a_hi : Double,
   mean_a_lo : Double,
   sigma_a : Double,
   b : Array[Double],
-  j : Int,
+  j : Int32,
   mean_b_hi : Double,
   mean_b_lo : Double,
   sigma_b : Double,
-  m : Int,
+  m : Int32,
 ) -> Double {
   if sigma_a <= 0.0 || sigma_b <= 0.0 {
     return 0.5
@@ -127,11 +128,11 @@ fn z_dist_from_cov(
 pub fn distance_profile(
   query : Array[Double],
   series : Array[Double],
-  config? : StumpConfig = StumpConfig::default(),
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> DistanceProfile raise StumpError {
   let m = query.length()
   let l = config.check_series_budget(series.length(), m)
-  if Int64::from_int(l) > config.pair_evaluation_limit() {
+  if l.to_int64() > config.pair_evaluation_limit() {
     raise BudgetExceeded(
       "query evaluations \{l} exceed max_pair_evaluations \{config.pair_evaluation_limit()}",
     )
@@ -211,12 +212,12 @@ pub fn DistanceProfile::distances(self : DistanceProfile) -> Array[Double] {
 }
 
 ///|
-pub fn DistanceProfile::length(self : DistanceProfile) -> Int {
+pub fn DistanceProfile::length(self : DistanceProfile) -> Int32 {
   self.distances.length()
 }
 
 ///|
-pub fn DistanceProfile::nearest_index(self : DistanceProfile) -> Int {
+pub fn DistanceProfile::nearest_index(self : DistanceProfile) -> Int32 {
   self.nearest_index
 }
 
@@ -226,6 +227,6 @@ pub fn DistanceProfile::nearest_distance(self : DistanceProfile) -> Double {
 }
 
 ///|
-pub fn DistanceProfile::valid_candidates(self : DistanceProfile) -> Int {
+pub fn DistanceProfile::valid_candidates(self : DistanceProfile) -> Int32 {
   self.valid_candidates
 }

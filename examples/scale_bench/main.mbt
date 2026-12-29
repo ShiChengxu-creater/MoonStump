@@ -1,5 +1,5 @@
 ///|
-fn parse_pos_int(s : String) -> Int? {
+fn parse_pos_int(s : String) -> Int32? {
   if s.is_empty() {
     return None
   }
@@ -20,7 +20,7 @@ fn parse_pos_int(s : String) -> Int? {
 
 ///|
 /// Pure algebraic + LCG signal generator (zero libm transcendental variance across native/js/wasm-gc).
-fn make_series(n : Int) -> Array[Double] {
+fn make_series(n : Int32) -> Array[Double] {
   let out = Array::make(n, 0.0)
   let mut state : UInt64 = 0x9E3779B97F4A7C15UL
   for i in 0..<n {
@@ -45,7 +45,7 @@ fn main {
   let args = @env.args()
   let mut n = 4096
   let mut m = 32
-  let parsed : Array[Int] = []
+  let parsed : Array[Int32] = []
   for i in 0..<args.length() {
     match parse_pos_int(args[i]) {
       Some(v) => parsed.push(v)
