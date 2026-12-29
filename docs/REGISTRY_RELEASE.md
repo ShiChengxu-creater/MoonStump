@@ -2,10 +2,25 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
-## 0.2.0 — MoonBit `1.0.0-rc3` Compatibility & `--release` Test Candidate (Pending Publication Authorization)
+## 0.2.0 — MoonBit `1.0.0-rc3` Compatibility & `--release` Test Release, Published 2026-12-29 UTC
 
-- Scope: Migrates full codebase, `.mbti` headers, and CI to **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`) with zero warnings under `--deny-warn` and adds `--release` test runs across `wasm-gc`, `js`, and `native` (Issue #9 / PR #10).
-- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.2.0` candidate commit under `moonc >= 1.0.0-rc3` and the participant authorizes `moon publish`.
+The approved `0.2.0` archive was published after all four exact-head jobs of [CI 52535111682](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/52535111682) passed under **`moonc v1.0.0-rc3+59b6157b9`** (`core (wasm-gc)`, `core (native)`, `core (js)` including debug + `--release` tests, upstream `STUMPY` differential, 4K three-backend `--release` byte-identical parity `tools/parity_bench.py`, and regression smoke, plus `windows` including debug + `--release` tests, CLI host, 21-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.
+
+- Published module: [`ShiChengxu/moonstump@0.2.0`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.2.0)
+- GitHub Release: [`v0.2.0`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.2.0)
+- Published source commit: [`6c07dacde8c33dad8c28b40a8e9f9680b45dc72b`](https://github.com/ShiChengxu-creater/MoonStump/tree/6c07dacde8c33dad8c28b40a8e9f9680b45dc72b)
+- Archive SHA-256: `1e050688e009dae20185352411f7df841c858af6e8c5681b9989515603963b3e`
+- Registry created at: `2026-12-29T14:05:47.807009+00:00`
+- Fresh standalone consumers (`js`, `wasm-gc`, Windows `native`/MSVC on `moonc v1.0.0-rc3+59b6157b9`): `6/6` tests passed per target, resolved strictly from `mooncakes.io` (`source.kind = registry`, `workspace_member = false`, zero ancestor `moon.work` or `path:` overrides).
+- Production source verification: all `15` non-test `.mbt` files in the downloaded registry package matched `6c07dac` byte-for-byte after LF normalization.
+- README registry verification: both fenced `moonbit` test blocks compiled and passed (`2/2`) against the downloaded registry package on `js`.
+- Portable verification report: [registry-0.2.0.json](evidence/registry-0.2.0.json).
+
+Reproduce independently from any clean checkout:
+
+```sh
+python tools/registry_consumer.py --version 0.2.0 --source-ref 6c07dac --expected-sha256 1e050688e009dae20185352411f7df841c858af6e8c5681b9989515603963b3e --readme
+```
 
 ## 0.1.2 — Large-Scale Throughput, Full CO2 Pipeline & Developer Guide Release, Published 2026-12-26 UTC
 
@@ -66,4 +81,4 @@ Reproduce independently from any clean checkout:
 python tools/registry_consumer.py --version 0.1.0 --source-ref 9f876a7 --expected-sha256 38a31766295a4580d6ae2fd44c75655380124c24bac5fbe6ad44b69ba466d2f5 --readme
 ```
 
-Post-publication documentation and evidence commits do not modify the immutable `0.1.0` archive published from `9f876a7`; any future code release must publish under a new version.
+Post-publication documentation and evidence commits do not modify immutable published archives on `mooncakes.io`; any future code release must publish under a new version.
