@@ -2,6 +2,11 @@
 
 This document records exact, immutable `mooncakes.io` publications of `ShiChengxu/moonstump` and their independent standalone verification results.
 
+## 0.2.0 — MoonBit `1.0.0-rc3` Compatibility & `--release` Test Candidate (Pending Publication Authorization)
+
+- Scope: Migrates full codebase, `.mbti` headers, and CI to **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`) with zero warnings under `--deny-warn` and adds `--release` test runs across `wasm-gc`, `js`, and `native` (Issue #9 / PR #10).
+- Publication policy: Publish only after all four GitHub Actions CI jobs pass on the exact frozen `0.2.0` candidate commit under `moonc >= 1.0.0-rc3` and the participant authorizes `moon publish`.
+
 ## 0.1.2 — Large-Scale Throughput, Full CO2 Pipeline & Developer Guide Release, Published 2026-12-26 UTC
 
 The approved `0.1.2` archive was published after all four exact-head jobs of [CI 51913021923](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51913021923) passed (`core (wasm-gc)`, `core (native)`, `core (js)` including upstream `STUMPY` differential, 4K three-backend `--release` byte-identical parity `tools/parity_bench.py`, and regression smoke, plus `windows` including CLI host, 21-case release boundary audit, and regression smoke). The registry returned `Server status: 200 OK`, and subsequent independent download and metadata verification matched the exact frozen archive.

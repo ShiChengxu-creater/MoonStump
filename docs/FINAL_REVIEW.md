@@ -1,6 +1,6 @@
 # Final-Review Scope, Evidence, and Reproduction
 
-Prepared 2026-12-10 and updated 2026-12-26 (`0.1.2` scale-evidence, full-CO2 pipeline, and developer-guide release) for the December 2026 MoonBit Hackathon final acceptance of **`MoonStump`** (`ShiChengxu/moonstump`).
+Prepared 2026-12-10 and updated 2026-12-29 (`0.2.0` — MoonBit `1.0.0-rc3` compatibility & `--release` test release) for the December 2026 MoonBit Hackathon final acceptance of **`MoonStump`** (`ShiChengxu/moonstump`).
 
 ## 1. Delivered Scope and Explicit Non-Goals
 
@@ -20,7 +20,7 @@ Prepared 2026-12-10 and updated 2026-12-26 (`0.1.2` scale-evidence, full-CO2 pip
 | Deliverable | Verification / Inspection Artifact |
 | --- | --- |
 | Pure MoonBit core & public error/budget contracts | Root `.mbt` files (`types`, `stats`, `mass`, `stump`, `stump_ab`, `mining`, `stumpi`, `fluss`), `pkg.generated.mbti`; zero external runtime dependencies |
-| Core, stress, ownership & exchange tests | 25 tests per target (`wasm-gc`, `js`, `native`) under `--deny-warn`, including `stress_test.mbt` (seeded pathologies, `1e8` DC offset, `1e11` spike exit, `±1e200` extreme scale, 600-step periodic re-anchor streaming, snapshot preservation, output ownership) and `exchange/job_test.mbt` |
+| Core, stress, ownership & exchange tests | 25 tests per target (`wasm-gc`, `js`, `native`) in both debug and `--release` modes under `--deny-warn` (`moonc v1.0.0-rc3+59b6157b9`), including `stress_test.mbt` (seeded pathologies, `1e8` DC offset, `1e11` spike exit, `±1e200` extreme scale, 600-step periodic re-anchor streaming, snapshot preservation, output ownership) and `exchange/job_test.mbt` |
 | Four portable real-dataset examples + scale bench | `examples/co2_seasonality` (5-yr CO2 + `1e8` DC check), `examples/co2_monitoring` (complete 43-yr 2,284-week CO2 end-to-end streaming + 3-regime FLUSS), `examples/elnino_stream` (NOAA Pacific SST), `examples/sunspots_regime` (SIDC Sunspots), plus `examples/scale_bench`; exact outputs verified by `tools/verify.py` on all 3 targets |
 | Independent & upstream reference oracles | `tools/reference.py` (independent NumPy brute-force oracle + 3 deliberate output-corruption negative checks) and `tools/stumpy_verify.py` (upstream `stumpy 1.14.1` differential check) |
 | External package & README consumers | `tools/consumer.py` (`git archive` snapshot + actual `moon package` ZIP, 6 tests per target across all 3 targets) and `tools/readme_check.py` (compiles and executes both `README.md` fenced `moonbit` blocks) |
@@ -33,7 +33,7 @@ Prepared 2026-12-10 and updated 2026-12-26 (`0.1.2` scale-evidence, full-CO2 pip
 
 ## 3. Reproduction Commands
 
-Use the pinned compiler (`moonc v0.10.14+7d59c7ec9`), Python `3.12+`, and Node `22+`. Native Windows builds require an MSVC x64 toolchain. Run from a clean Git checkout:
+Use MoonBit `moonc >= 1.0.0-rc3` (verified on `moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`), Python `3.12+`, and Node `22+`. Native Windows builds require an MSVC x64 toolchain. Run from a clean Git checkout:
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -58,6 +58,7 @@ Every verification script writes machine-readable JSON reports under ignored `ar
 
 ## 5. Publication and Final Submission Status
 
-- **Latest published release (`0.1.2`)**: [`ShiChengxu/moonstump@0.1.2`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.2) ([GitHub Release `v0.1.2`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.2)) was published from commit [`622e60a0297a1f493d5ef40211b4fd4fc4e75a2b`](https://github.com/ShiChengxu-creater/MoonStump/tree/622e60a0297a1f493d5ef40211b4fd4fc4e75a2b) (`Server status: 200 OK`, archive SHA-256 `8ced9d4324609fd28a8cbd1ef07f484d2166f345ebd5459fc0700abc1285c500`) after all four jobs of [CI 51913021923](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51913021923) passed on that exact commit. Fresh standalone `js`, `wasm-gc`, and Windows `native`/MSVC registry consumers passed `6/6` tests per target, all `15` non-test `.mbt` production files matched `622e60a` after LF normalization, and both `README.md` test blocks passed against `0.1.2` ([registry-0.1.2.json](evidence/registry-0.1.2.json)).
+- **Current `0.2.0` candidate**: Upgrades full codebase, `.mbti` headers, and CI to **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`) with zero warnings under `--deny-warn` and adds `--release` test coverage on all three targets (Issue #9 / PR #10). Pending publication authorization after 4/4 CI green on the exact `0.2.0` candidate commit.
+- **Published `0.1.2` release (historical `moonc 0.10.14` baseline)**: [`ShiChengxu/moonstump@0.1.2`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.2) ([GitHub Release `v0.1.2`](https://github.com/ShiChengxu-creater/MoonStump/releases/tag/v0.1.2)) was published from commit [`622e60a0297a1f493d5ef40211b4fd4fc4e75a2b`](https://github.com/ShiChengxu-creater/MoonStump/tree/622e60a0297a1f493d5ef40211b4fd4fc4e75a2b) (`Server status: 200 OK`, archive SHA-256 `8ced9d4324609fd28a8cbd1ef07f484d2166f345ebd5459fc0700abc1285c500`) after all four jobs of [CI 51913021923](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51913021923) passed on that exact commit. Fresh standalone `js`, `wasm-gc`, and Windows `native`/MSVC registry consumers passed `6/6` tests per target, all `15` non-test `.mbt` production files matched `622e60a` after LF normalization, and both `README.md` test blocks passed against `0.1.2` ([registry-0.1.2.json](evidence/registry-0.1.2.json)).
 - **Historical `0.1.1` & `0.1.0` releases**: [`0.1.1`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.1) (`19bd4e1`, [CI 51909621503](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/51909621503), [registry-0.1.1.json](evidence/registry-0.1.1.json)) and [`0.1.0`](https://mooncakes.io/docs/ShiChengxu/moonstump@0.1.0) (`9f876a7`, [CI 48354203439](https://github.com/ShiChengxu-creater/MoonStump/actions/runs/48354203439), [registry-0.1.0.json](evidence/registry-0.1.0.json)) remain archived with full verification receipts in [REGISTRY_RELEASE.md](REGISTRY_RELEASE.md).
 - Post-publication documentation commits do not alter the immutable published `0.1.2` archive. Repository completion, CI status, Mooncakes package publication, and official contest acceptance are separate facts; no official acceptance result is implied by this document.

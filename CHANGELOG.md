@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-12-29)
+
+- Upgrade full codebase, formatting (`moon fmt`), and generated interfaces (`.mbti`) to **MoonBit `moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`) with zero warnings under `--deny-warn` (Issue #9 / PR #10):
+  - Replace deprecated `Int64::from_int(x)` (`[0020]`) with `x.to_int64()`.
+  - Migrate trailing `} derive(...)` (`[0027]`) to leading `#derive(...)`.
+  - Migrate all-private `pub struct Foo { priv ... }` (`[0102]`) to MoonBit 1.0 opaque `struct Foo { ... }` (exported as abstract `type Foo` with all public methods preserved).
+  - Align integer and optional-argument syntax with `moonc 1.0.0-rc3` (`Int -> Int32`, `arg? -> arg~`).
+- Add `moon test --target <target> --release --deny-warn` to `tools/check.py` so every backend (`wasm-gc`, `js`, `native`) is tested in both debug and `--release` modes.
+- Upgrade `.github/workflows/ci.yml` to `moonbit-community/setup-moonbit` (`moonc >= 1.0.0-rc3`) on Ubuntu and Windows while preserving historical `64d48c7` baseline compatibility in `tools/compare_performance.py`.
+- Cross-backend `--release` outputs remain 100% byte-identical (`0.0` diff, identical SHA-256 checksums) across `native`, `wasm-gc`, and `js`.
+
 ## 0.1.2 (2026-12-26)
 
 - Add complete 43-year (2,284-week, 1958–2001, 59 real `NaN` dropouts) NOAA Mauna Loa CO2 monitoring example (`examples/co2_monitoring`) exercising `SeriesStats`, 52-week `stump` motifs/discords, 1,764-step rolling 10-year `Stumpi(egress=true)` monitoring (22,400 evicted repairs across six 256-step periodic re-anchors with batch parity audit), and 3-regime `fluss` segmentation across `wasm-gc`, `js`, and `native` (Issue #7 / PR #8).

@@ -18,7 +18,7 @@ Given one or two continuous numerical series and a subsequence window length `m`
 ## Installation
 
 ```bash
-moon add ShiChengxu/moonstump@0.1.2
+moon add ShiChengxu/moonstump@0.2.0
 ```
 
 Import `ShiChengxu/moonstump` in `moon.pkg`:
@@ -92,7 +92,7 @@ node tools/moonstump.mjs examples/data/sunspots_fluss_job.json --out artifacts/s
 
 ## Verification & Reproduction
 
-Pinned toolchain: `moonc v0.10.14+7d59c7ec9`, `moon 0.1.20260920`, Node.js `22+`, Python `3.12+` (native Windows builds require MSVC x64). Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/tests, 4 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI host & 21-case release boundary audit, and README code-block compilation):
+Toolchain: `moonc >= 1.0.0-rc3` (verified on `moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`), Node.js `22+`, Python `3.12+` (native Windows builds require MSVC x64). Run the full verification pipeline (requiring a clean Git working tree, `>= 10` commits, `--deny-warn` checks/builds/debug+release tests, 4 real-data examples, independent NumPy differential oracle + 3 deliberate output-corruption self-checks, `git archive` + `moon package` ZIP external consumers, CLI host & 21-case release boundary audit, and README code-block compilation):
 
 ```bash
 python tools/verify.py --target wasm-gc

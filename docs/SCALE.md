@@ -1,6 +1,6 @@
 # Scale, Memory, and Paired Performance Measurements
 
-Measured on `Windows 11`, `moon 0.1.20260920`, `moonc v0.10.14+7d59c7ec9`, `Node v26.14.0`, `Python 3.13`.
+Baseline tables below were measured on `Windows 11`, `Node v26.14.0`, `Python 3.13` (`moonc v0.10.14+7d59c7ec9` for `0.1.0`–`0.1.2`), and re-verified on `moonc v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`) for `0.2.0` with **100% byte-identical output SHA-256 checksums** across `native`, `wasm-gc`, and `js` (including faster `wasm-gc` `n = 4,096` throughput: `0.2626 s` / `31.33 M pairs/s`).
 
 ## 1. Differential Accuracy Against Independent NumPy & Upstream STUMPY
 
