@@ -1,10 +1,11 @@
 ///|
 /// Structured error contract for all MoonStump entry points.
+#derive(Eq, Debug)
 pub(all) suberror StumpError {
   InvalidWindow(String)
   InvalidArgument(String)
   BudgetExceeded(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend StumpError with Eq::{equal, not_equal}
@@ -14,11 +15,12 @@ pub extend StumpError with @debug.Debug::{to_repr}
 
 ///|
 /// Explicit completion or early-termination reason for mining and streaming operations.
+#derive(Eq, Debug)
 pub(all) enum StopReason {
   Completed
   TargetKReached
   ExhaustedCandidates
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend StopReason with Eq::{equal, not_equal}
@@ -28,13 +30,14 @@ pub extend StopReason with @debug.Debug::{to_repr}
 
 ///|
 /// Checked numerical and resource-budget configuration for Matrix Profile computations.
-pub struct StumpConfig {
-  priv exclusion_zone : Int?
-  priv sigma_threshold : Double
-  priv max_series_length : Int
-  priv max_pair_evaluations : Int64
-  priv max_history_windows : Int
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct StumpConfig {
+  exclusion_zone : Int32?
+  sigma_threshold : Double
+  max_series_length : Int32
+  max_pair_evaluations : Int64
+  max_history_windows : Int32
+}
 
 ///|
 pub extend StumpConfig with Eq::{equal, not_equal}
@@ -55,11 +58,11 @@ pub fn StumpConfig::default() -> StumpConfig {
 
 ///|
 pub fn StumpConfig::new(
-  exclusion_zone? : Int? = None,
-  sigma_threshold? : Double = 1.0e-7,
-  max_series_length? : Int = 100_000,
-  max_pair_evaluations? : Int64 = 200_000_000L,
-  max_history_windows? : Int = 100_000,
+  exclusion_zone~ : Int32? = None,
+  sigma_threshold~ : Double = 1.0e-7,
+  max_series_length~ : Int32 = 100_000,
+  max_pair_evaluations~ : Int64 = 200_000_000L,
+  max_history_windows~ : Int32 = 100_000,
 ) -> StumpConfig raise StumpError {
   match exclusion_zone {
     Some(ez) =>
@@ -92,7 +95,7 @@ pub fn StumpConfig::new(
 }
 
 ///|
-pub fn StumpConfig::exclusion_zone_override(self : StumpConfig) -> Int? {
+pub fn StumpConfig::exclusion_zone_override(self : StumpConfig) -> Int32? {
   self.exclusion_zone
 }
 
@@ -102,7 +105,7 @@ pub fn StumpConfig::sigma_threshold_value(self : StumpConfig) -> Double {
 }
 
 ///|
-pub fn StumpConfig::series_length_limit(self : StumpConfig) -> Int {
+pub fn StumpConfig::series_length_limit(self : StumpConfig) -> Int32 {
   self.max_series_length
 }
 
@@ -112,7 +115,7 @@ pub fn StumpConfig::pair_evaluation_limit(self : StumpConfig) -> Int64 {
 }
 
 ///|
-pub fn StumpConfig::history_window_limit(self : StumpConfig) -> Int {
+pub fn StumpConfig::history_window_limit(self : StumpConfig) -> Int32 {
   self.max_history_windows
 }
 
@@ -120,8 +123,8 @@ pub fn StumpConfig::history_window_limit(self : StumpConfig) -> Int {
 /// Resolve the self-join trivial-match exclusion radius (defaults to ceil(m / 4)).
 pub fn StumpConfig::resolve_exclusion_zone(
   self : StumpConfig,
-  window_size : Int,
-) -> Int raise StumpError {
+  window_size : Int32,
+) -> Int32 raise StumpError {
   if window_size < 3 {
     raise InvalidWindow("window_size m must be at least 3")
   }
@@ -135,9 +138,9 @@ pub fn StumpConfig::resolve_exclusion_zone(
 /// Validate series length and window size against configured budgets before allocation.
 pub fn StumpConfig::check_series_budget(
   self : StumpConfig,
-  series_length : Int,
-  window_size : Int,
-) -> Int raise StumpError {
+  series_length : Int32,
+  window_size : Int32,
+) -> Int32 raise StumpError {
   if window_size < 3 {
     raise InvalidWindow("window_size m must be at least 3")
   }

@@ -1,18 +1,19 @@
 ///|
 /// Full self-join Matrix Profile containing global, left (causal), and right nearest neighbors.
-pub struct MatrixProfile {
-  priv window_size : Int
-  priv exclusion_zone : Int
-  priv profile : Array[Double]
-  priv index : Array[Int]
-  priv left_profile : Array[Double]
-  priv left_index : Array[Int]
-  priv right_profile : Array[Double]
-  priv right_index : Array[Int]
-  priv valid_windows : Int
-  priv flat_windows : Int
-  priv evaluated_pairs : Int64
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct MatrixProfile {
+  window_size : Int32
+  exclusion_zone : Int32
+  profile : Array[Double]
+  index : Array[Int32]
+  left_profile : Array[Double]
+  left_index : Array[Int32]
+  right_profile : Array[Double]
+  right_index : Array[Int32]
+  valid_windows : Int32
+  flat_windows : Int32
+  evaluated_pairs : Int64
+}
 
 ///|
 pub extend MatrixProfile with Eq::{equal, not_equal}
@@ -23,10 +24,10 @@ pub extend MatrixProfile with @debug.Debug::{to_repr}
 ///|
 fn update_neighbor(
   best_dist : Array[Double],
-  best_idx : Array[Int],
-  slot : Int,
+  best_idx : Array[Int32],
+  slot : Int32,
   cand_dist : Double,
-  cand_idx : Int,
+  cand_idx : Int32,
 ) -> Unit {
   let cur_d = best_dist[slot]
   let cur_i = best_idx[slot]
@@ -40,10 +41,10 @@ fn update_neighbor(
 ///|
 fn update_max_corr(
   best_corr : Array[Double],
-  best_idx : Array[Int],
-  slot : Int,
+  best_idx : Array[Int32],
+  slot : Int32,
   cand_corr : Double,
-  cand_idx : Int,
+  cand_idx : Int32,
 ) -> Unit {
   let cur_c = best_corr[slot]
   let cur_i = best_idx[slot]
@@ -67,14 +68,14 @@ fn corr_to_z_dist(corr : Double, m_f : Double) -> Double {
 ///|
 fn direct_centered_cov(
   a : Array[Double],
-  i : Int,
+  i : Int32,
   mean_a_hi : Double,
   mean_a_lo : Double,
   b : Array[Double],
-  j : Int,
+  j : Int32,
   mean_b_hi : Double,
   mean_b_lo : Double,
-  m : Int,
+  m : Int32,
 ) -> Double {
   let mut sum = 0.0
   let mut u = 0
@@ -123,15 +124,15 @@ fn prepare_mpx_deltas(
 /// Tracks maximum correlation inside the O(l^2) loop and defers sqrt / global merging to an O(l) pass.
 pub fn stump(
   series : Array[Double],
-  window_size : Int,
-  config? : StumpConfig = StumpConfig::default(),
+  window_size : Int32,
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> MatrixProfile raise StumpError {
   let l = config.check_series_budget(series.length(), window_size)
   let ez = config.resolve_exclusion_zone(window_size)
   let planned_pairs = if l <= ez + 1 {
     0L
   } else {
-    let rem = Int64::from_int(l - ez - 1)
+    let rem = (l - ez - 1).to_int64()
     rem * (rem + 1L) / 2L
   }
   if planned_pairs > config.pair_evaluation_limit() {
@@ -291,17 +292,17 @@ pub fn stump(
 }
 
 ///|
-pub fn MatrixProfile::length(self : MatrixProfile) -> Int {
+pub fn MatrixProfile::length(self : MatrixProfile) -> Int32 {
   self.profile.length()
 }
 
 ///|
-pub fn MatrixProfile::window_size(self : MatrixProfile) -> Int {
+pub fn MatrixProfile::window_size(self : MatrixProfile) -> Int32 {
   self.window_size
 }
 
 ///|
-pub fn MatrixProfile::exclusion_zone(self : MatrixProfile) -> Int {
+pub fn MatrixProfile::exclusion_zone(self : MatrixProfile) -> Int32 {
   self.exclusion_zone
 }
 
@@ -311,7 +312,7 @@ pub fn MatrixProfile::profile(self : MatrixProfile) -> Array[Double] {
 }
 
 ///|
-pub fn MatrixProfile::index(self : MatrixProfile) -> Array[Int] {
+pub fn MatrixProfile::index(self : MatrixProfile) -> Array[Int32] {
   self.index.copy()
 }
 
@@ -321,7 +322,7 @@ pub fn MatrixProfile::left_profile(self : MatrixProfile) -> Array[Double] {
 }
 
 ///|
-pub fn MatrixProfile::left_index(self : MatrixProfile) -> Array[Int] {
+pub fn MatrixProfile::left_index(self : MatrixProfile) -> Array[Int32] {
   self.left_index.copy()
 }
 
@@ -331,17 +332,17 @@ pub fn MatrixProfile::right_profile(self : MatrixProfile) -> Array[Double] {
 }
 
 ///|
-pub fn MatrixProfile::right_index(self : MatrixProfile) -> Array[Int] {
+pub fn MatrixProfile::right_index(self : MatrixProfile) -> Array[Int32] {
   self.right_index.copy()
 }
 
 ///|
-pub fn MatrixProfile::valid_windows(self : MatrixProfile) -> Int {
+pub fn MatrixProfile::valid_windows(self : MatrixProfile) -> Int32 {
   self.valid_windows
 }
 
 ///|
-pub fn MatrixProfile::flat_windows(self : MatrixProfile) -> Int {
+pub fn MatrixProfile::flat_windows(self : MatrixProfile) -> Int32 {
   self.flat_windows
 }
 

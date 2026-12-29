@@ -40,7 +40,8 @@ def main():
     old_dir = work / "baseline"
     old_dir.mkdir()
     extract_ref(args.baseline, old_dir)
-    run(["moon", "build", "--target", "js", "--deny-warn"], cwd=old_dir, target="js")
+    # Historical baseline (e.g. 64d48c7 from moonc 0.10.14) may emit deprecation warnings on moonc 1.0.0-rc3+
+    run(["moon", "build", "--target", "js"], cwd=old_dir, target="js")
 
     fix = ROOT / "fixtures" / "real"
     co2 = json.loads((fix / "co2_weekly.json").read_text("utf-8"))["values"]

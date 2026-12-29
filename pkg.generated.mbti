@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ShiChengxu/moonstump"
 
 import {
@@ -8,201 +8,191 @@ import {
 // Values
 pub fn distance_profile(Array[Double], Array[Double], config? : StumpConfig) -> DistanceProfile raise StumpError
 
-pub fn fluss(Array[Int], Int, Int, excl_factor? : Int, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
+pub fn fluss(Array[Int32], Int32, Int32, excl_factor? : Int32, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
 
-pub fn stump(Array[Double], Int, config? : StumpConfig) -> MatrixProfile raise StumpError
+pub fn stump(Array[Double], Int32, config? : StumpConfig) -> MatrixProfile raise StumpError
 
-pub fn stump_ab(Array[Double], Array[Double], Int, config? : StumpConfig) -> AbMatrixProfile raise StumpError
+pub fn stump_ab(Array[Double], Array[Double], Int32, config? : StumpConfig) -> AbMatrixProfile raise StumpError
 
-pub fn top_discords(MatrixProfile, Int, min_separation? : Int?) -> DiscordReport raise StumpError
+pub fn top_discords(MatrixProfile, Int32, min_separation? : Int32?) -> DiscordReport raise StumpError
 
-pub fn top_motifs(MatrixProfile, Array[Double], Int, max_distance? : Double, max_matches? : Int, radius_ratio? : Double, config? : StumpConfig) -> MotifReport raise StumpError
+pub fn top_motifs(MatrixProfile, Array[Double], Int32, max_distance? : Double, max_matches? : Int32, radius_ratio? : Double, config? : StumpConfig) -> MotifReport raise StumpError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror StumpError {
   InvalidWindow(String)
   InvalidArgument(String)
   BudgetExceeded(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn StumpError::equal(Self, Self) -> Bool
 pub fn StumpError::not_equal(Self, Self) -> Bool
 pub fn StumpError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct AbMatrixProfile {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type AbMatrixProfile
 pub fn AbMatrixProfile::equal(Self, Self) -> Bool
 pub fn AbMatrixProfile::evaluated_pairs(Self) -> Int64
-pub fn AbMatrixProfile::index_ab(Self) -> Array[Int]
-pub fn AbMatrixProfile::index_ba(Self) -> Array[Int]
-pub fn AbMatrixProfile::length_a(Self) -> Int
-pub fn AbMatrixProfile::length_b(Self) -> Int
+pub fn AbMatrixProfile::index_ab(Self) -> Array[Int32]
+pub fn AbMatrixProfile::index_ba(Self) -> Array[Int32]
+pub fn AbMatrixProfile::length_a(Self) -> Int32
+pub fn AbMatrixProfile::length_b(Self) -> Int32
 pub fn AbMatrixProfile::not_equal(Self, Self) -> Bool
 pub fn AbMatrixProfile::profile_ab(Self) -> Array[Double]
 pub fn AbMatrixProfile::profile_ba(Self) -> Array[Double]
 pub fn AbMatrixProfile::to_repr(Self) -> @debug.Repr
-pub fn AbMatrixProfile::valid_windows_a(Self) -> Int
-pub fn AbMatrixProfile::valid_windows_b(Self) -> Int
-pub fn AbMatrixProfile::window_size(Self) -> Int
+pub fn AbMatrixProfile::valid_windows_a(Self) -> Int32
+pub fn AbMatrixProfile::valid_windows_b(Self) -> Int32
+pub fn AbMatrixProfile::window_size(Self) -> Int32
 
-pub struct DiscordItem {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type DiscordItem
 pub fn DiscordItem::distance(Self) -> Double
 pub fn DiscordItem::equal(Self, Self) -> Bool
-pub fn DiscordItem::index(Self) -> Int
-pub fn DiscordItem::nearest_neighbor_index(Self) -> Int
+pub fn DiscordItem::index(Self) -> Int32
+pub fn DiscordItem::nearest_neighbor_index(Self) -> Int32
 pub fn DiscordItem::not_equal(Self, Self) -> Bool
 pub fn DiscordItem::to_repr(Self) -> @debug.Repr
 
-pub struct DiscordReport {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type DiscordReport
 pub fn DiscordReport::discords(Self) -> Array[DiscordItem]
 pub fn DiscordReport::equal(Self, Self) -> Bool
-pub fn DiscordReport::exclusion_zone(Self) -> Int
+pub fn DiscordReport::exclusion_zone(Self) -> Int32
 pub fn DiscordReport::not_equal(Self, Self) -> Bool
-pub fn DiscordReport::skipped_invalid(Self) -> Int
+pub fn DiscordReport::skipped_invalid(Self) -> Int32
 pub fn DiscordReport::stop_reason(Self) -> StopReason
 pub fn DiscordReport::to_repr(Self) -> @debug.Repr
 
-pub struct DistanceProfile {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type DistanceProfile
 pub fn DistanceProfile::distances(Self) -> Array[Double]
 pub fn DistanceProfile::equal(Self, Self) -> Bool
-pub fn DistanceProfile::length(Self) -> Int
+pub fn DistanceProfile::length(Self) -> Int32
 pub fn DistanceProfile::nearest_distance(Self) -> Double
-pub fn DistanceProfile::nearest_index(Self) -> Int
+pub fn DistanceProfile::nearest_index(Self) -> Int32
 pub fn DistanceProfile::not_equal(Self, Self) -> Bool
 pub fn DistanceProfile::to_repr(Self) -> @debug.Repr
-pub fn DistanceProfile::valid_candidates(Self) -> Int
+pub fn DistanceProfile::valid_candidates(Self) -> Int32
 
-pub struct FlussResult {
-  // private fields
-} derive(Eq, @debug.Debug)
-pub fn FlussResult::arc_counts(Self) -> Array[Int]
+#derive(Eq, @debug.Debug)
+type FlussResult
+pub fn FlussResult::arc_counts(Self) -> Array[Int32]
 pub fn FlussResult::cac(Self) -> Array[Double]
 pub fn FlussResult::equal(Self, Self) -> Bool
-pub fn FlussResult::exclusion_zone(Self) -> Int
+pub fn FlussResult::exclusion_zone(Self) -> Int32
 pub fn FlussResult::ideal_arc_curve(Self) -> Array[Double]
 pub fn FlussResult::not_equal(Self, Self) -> Bool
-pub fn FlussResult::regime_locations(Self) -> Array[Int]
+pub fn FlussResult::regime_locations(Self) -> Array[Int32]
 pub fn FlussResult::stop_reason(Self) -> StopReason
 pub fn FlussResult::to_repr(Self) -> @debug.Repr
 
-pub struct MatrixProfile {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type MatrixProfile
 pub fn MatrixProfile::equal(Self, Self) -> Bool
 pub fn MatrixProfile::evaluated_pairs(Self) -> Int64
-pub fn MatrixProfile::exclusion_zone(Self) -> Int
-pub fn MatrixProfile::flat_windows(Self) -> Int
-pub fn MatrixProfile::fluss(Self, Int, subseq_len? : Int?, excl_factor? : Int, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
-pub fn MatrixProfile::index(Self) -> Array[Int]
-pub fn MatrixProfile::left_index(Self) -> Array[Int]
+pub fn MatrixProfile::exclusion_zone(Self) -> Int32
+pub fn MatrixProfile::flat_windows(Self) -> Int32
+pub fn MatrixProfile::fluss(Self, Int32, subseq_len? : Int32?, excl_factor? : Int32, custom_iac? : Array[Double]?) -> FlussResult raise StumpError
+pub fn MatrixProfile::index(Self) -> Array[Int32]
+pub fn MatrixProfile::left_index(Self) -> Array[Int32]
 pub fn MatrixProfile::left_profile(Self) -> Array[Double]
-pub fn MatrixProfile::length(Self) -> Int
+pub fn MatrixProfile::length(Self) -> Int32
 pub fn MatrixProfile::not_equal(Self, Self) -> Bool
 pub fn MatrixProfile::profile(Self) -> Array[Double]
-pub fn MatrixProfile::right_index(Self) -> Array[Int]
+pub fn MatrixProfile::right_index(Self) -> Array[Int32]
 pub fn MatrixProfile::right_profile(Self) -> Array[Double]
 pub fn MatrixProfile::to_repr(Self) -> @debug.Repr
-pub fn MatrixProfile::valid_windows(Self) -> Int
-pub fn MatrixProfile::window_size(Self) -> Int
+pub fn MatrixProfile::valid_windows(Self) -> Int32
+pub fn MatrixProfile::window_size(Self) -> Int32
 
-pub struct MotifGroup {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type MotifGroup
 pub fn MotifGroup::distance(Self) -> Double
 pub fn MotifGroup::equal(Self, Self) -> Bool
 pub fn MotifGroup::not_equal(Self, Self) -> Bool
 pub fn MotifGroup::occurrence_distances(Self) -> Array[Double]
-pub fn MotifGroup::occurrences(Self) -> Array[Int]
-pub fn MotifGroup::primary_pair(Self) -> (Int, Int)
+pub fn MotifGroup::occurrences(Self) -> Array[Int32]
+pub fn MotifGroup::primary_pair(Self) -> (Int32, Int32)
 pub fn MotifGroup::to_repr(Self) -> @debug.Repr
 
-pub struct MotifReport {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type MotifReport
 pub fn MotifReport::equal(Self, Self) -> Bool
-pub fn MotifReport::exclusion_zone(Self) -> Int
+pub fn MotifReport::exclusion_zone(Self) -> Int32
 pub fn MotifReport::motifs(Self) -> Array[MotifGroup]
 pub fn MotifReport::not_equal(Self, Self) -> Bool
 pub fn MotifReport::stop_reason(Self) -> StopReason
 pub fn MotifReport::to_repr(Self) -> @debug.Repr
 
-pub struct SeriesStats {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type SeriesStats
 pub fn SeriesStats::equal(Self, Self) -> Bool
-pub fn SeriesStats::flat_window_count(Self) -> Int
-pub fn SeriesStats::is_flat(Self, Int) -> Bool
-pub fn SeriesStats::is_valid(Self, Int) -> Bool
-pub fn SeriesStats::mean_at(Self, Int) -> Double
+pub fn SeriesStats::flat_window_count(Self) -> Int32
+pub fn SeriesStats::is_flat(Self, Int32) -> Bool
+pub fn SeriesStats::is_valid(Self, Int32) -> Bool
+pub fn SeriesStats::mean_at(Self, Int32) -> Double
 pub fn SeriesStats::not_equal(Self, Self) -> Bool
-pub fn SeriesStats::prepare(Array[Double], Int, config? : StumpConfig) -> Self raise StumpError
-pub fn SeriesStats::profile_length(Self) -> Int
-pub fn SeriesStats::series_length(Self) -> Int
-pub fn SeriesStats::sigma_at(Self, Int) -> Double
+pub fn SeriesStats::prepare(Array[Double], Int32, config? : StumpConfig) -> Self raise StumpError
+pub fn SeriesStats::profile_length(Self) -> Int32
+pub fn SeriesStats::series_length(Self) -> Int32
+pub fn SeriesStats::sigma_at(Self, Int32) -> Double
 pub fn SeriesStats::to_repr(Self) -> @debug.Repr
-pub fn SeriesStats::valid_window_count(Self) -> Int
+pub fn SeriesStats::valid_window_count(Self) -> Int32
 pub fn SeriesStats::values(Self) -> Array[Double]
-pub fn SeriesStats::window_size(Self) -> Int
+pub fn SeriesStats::window_size(Self) -> Int32
 
-pub struct StepReport {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type StepReport
 pub fn StepReport::equal(Self, Self) -> Bool
-pub fn StepReport::evicted_repairs(Self) -> Int
+pub fn StepReport::evicted_repairs(Self) -> Int32
 pub fn StepReport::latest_distance(Self) -> Double
-pub fn StepReport::latest_index(Self) -> Int
+pub fn StepReport::latest_index(Self) -> Int32
 pub fn StepReport::latest_left_distance(Self) -> Double
-pub fn StepReport::latest_left_index(Self) -> Int
+pub fn StepReport::latest_left_index(Self) -> Int32
 pub fn StepReport::not_equal(Self, Self) -> Bool
-pub fn StepReport::profile_length(Self) -> Int
-pub fn StepReport::step_count(Self) -> Int
+pub fn StepReport::profile_length(Self) -> Int32
+pub fn StepReport::step_count(Self) -> Int32
 pub fn StepReport::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StopReason {
   Completed
   TargetKReached
   ExhaustedCandidates
-} derive(Eq, @debug.Debug)
+}
 pub fn StopReason::equal(Self, Self) -> Bool
 pub fn StopReason::not_equal(Self, Self) -> Bool
 pub fn StopReason::to_repr(Self) -> @debug.Repr
 
-pub struct StumpConfig {
-  // private fields
-} derive(Eq, @debug.Debug)
-pub fn StumpConfig::check_series_budget(Self, Int, Int) -> Int raise StumpError
+#derive(Eq, @debug.Debug)
+type StumpConfig
+pub fn StumpConfig::check_series_budget(Self, Int32, Int32) -> Int32 raise StumpError
 pub fn StumpConfig::default() -> Self
 pub fn StumpConfig::equal(Self, Self) -> Bool
-pub fn StumpConfig::exclusion_zone_override(Self) -> Int?
-pub fn StumpConfig::history_window_limit(Self) -> Int
-pub fn StumpConfig::new(exclusion_zone? : Int?, sigma_threshold? : Double, max_series_length? : Int, max_pair_evaluations? : Int64, max_history_windows? : Int) -> Self raise StumpError
+pub fn StumpConfig::exclusion_zone_override(Self) -> Int32?
+pub fn StumpConfig::history_window_limit(Self) -> Int32
+pub fn StumpConfig::new(exclusion_zone? : Int32?, sigma_threshold? : Double, max_series_length? : Int32, max_pair_evaluations? : Int64, max_history_windows? : Int32) -> Self raise StumpError
 pub fn StumpConfig::not_equal(Self, Self) -> Bool
 pub fn StumpConfig::pair_evaluation_limit(Self) -> Int64
-pub fn StumpConfig::resolve_exclusion_zone(Self, Int) -> Int raise StumpError
-pub fn StumpConfig::series_length_limit(Self) -> Int
+pub fn StumpConfig::resolve_exclusion_zone(Self, Int32) -> Int32 raise StumpError
+pub fn StumpConfig::series_length_limit(Self) -> Int32
 pub fn StumpConfig::sigma_threshold_value(Self) -> Double
 pub fn StumpConfig::to_repr(Self) -> @debug.Repr
 
-pub struct Stumpi {
-  // private fields
-} derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Stumpi
 pub fn Stumpi::buffer(Self) -> Array[Double]
 pub fn Stumpi::egress(Self) -> Bool
 pub fn Stumpi::equal(Self, Self) -> Bool
-pub fn Stumpi::new(Array[Double], Int, egress? : Bool, config? : StumpConfig) -> Self raise StumpError
+pub fn Stumpi::new(Array[Double], Int32, egress? : Bool, config? : StumpConfig) -> Self raise StumpError
 pub fn Stumpi::not_equal(Self, Self) -> Bool
 pub fn Stumpi::snapshot(Self) -> MatrixProfile
-pub fn Stumpi::step_count(Self) -> Int
+pub fn Stumpi::step_count(Self) -> Int32
 pub fn Stumpi::to_repr(Self) -> @debug.Repr
 pub fn Stumpi::update(Self, Double) -> StepReport raise StumpError
-pub fn Stumpi::window_size(Self) -> Int
+pub fn Stumpi::window_size(Self) -> Int32
 
 // Type aliases
 

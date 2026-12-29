@@ -23,16 +23,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned MoonBit
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location https://cli.moonbitlang.com/install/unix.sh -o /tmp/moon-install.sh
-          bash /tmp/moon-install.sh '0.10.14+7d59c7ec9'
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install MoonBit (>= 1.0.0-rc3)
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
       - name: Verify compiler
         run: |
           moon version --all
-          moonc -v | grep -F 'v0.10.14+7d59c7ec9'
+          moonc -v | grep -E 'v1\.[0-9]+\.'
       - name: Install numerical reference dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Check, build, test, examples, reference and package consumer
@@ -65,22 +61,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned MoonBit
-        shell: pwsh
-        env:
-          MOONBIT_INSTALL_VERSION: '0.10.14+7d59c7ec9'
-        run: |
-          Invoke-WebRequest https://cli.moonbitlang.com/install/powershell.ps1 -OutFile "$env:RUNNER_TEMP/moon-install.ps1"
-          & "$env:RUNNER_TEMP/moon-install.ps1"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "$env:USERPROFILE/.moon/bin" >> $env:GITHUB_PATH
+      - name: Install MoonBit (>= 1.0.0-rc3)
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
       - name: Verify compiler
         shell: pwsh
         run: |
           moon version --all
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $compilerVersion = moonc -v
-          if ($compilerVersion -notmatch 'v0\.10\.14\+7d59c7ec9') { throw "Unexpected compiler: $compilerVersion" }
+          if ($compilerVersion -notmatch 'v1\.\d+\.') { throw "Expected moonc >= 1.0.0-rc3, got: $compilerVersion" }
       - name: Install numerical reference dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Check, build, test, examples, reference and package consumer

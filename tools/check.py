@@ -10,6 +10,7 @@ def main():
     run(["moon", "fmt", "--check"], target=args.target)
     for command in ("check", "build", "test"):
         run(["moon", command, "--target", args.target, "--deny-warn"], target=args.target)
+    run(["moon", "test", "--target", args.target, "--release", "--deny-warn"], target=args.target)
 
 
 if __name__ == "__main__":

@@ -1,17 +1,18 @@
 ///|
 /// Precomputed cancellation-safe sliding window statistics and validity masks.
-pub struct SeriesStats {
-  priv series : Array[Double]
-  priv window_size : Int
-  priv profile_len : Int
-  priv valid : Array[Bool]
-  priv flat : Array[Bool]
-  priv means : Array[Double]
-  priv means_lo : Array[Double]
-  priv sigmas : Array[Double]
-  priv valid_count : Int
-  priv flat_count : Int
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct SeriesStats {
+  series : Array[Double]
+  window_size : Int32
+  profile_len : Int32
+  valid : Array[Bool]
+  flat : Array[Bool]
+  means : Array[Double]
+  means_lo : Array[Double]
+  sigmas : Array[Double]
+  valid_count : Int32
+  flat_count : Int32
+}
 
 ///|
 pub extend SeriesStats with Eq::{equal, not_equal}
@@ -38,8 +39,8 @@ fn two_sum(a : Double, b : Double) -> (Double, Double) {
 /// where unscaled `delta * delta2` would overflow IEEE-754 Double.
 fn safe_window_stats_scaled(
   series : Array[Double],
-  start : Int,
-  m : Int,
+  start : Int32,
+  m : Int32,
   sigma_threshold : Double,
 ) -> (Bool, Bool, Double, Double, Double) {
   let mut max_abs = 0.0
@@ -79,16 +80,16 @@ fn safe_window_stats_scaled(
 ///|
 fn compute_segment_welford(
   series : Array[Double],
-  seg_start : Int,
-  seg_len : Int,
-  m : Int,
+  seg_start : Int32,
+  seg_len : Int32,
+  m : Int32,
   sigma_threshold : Double,
   valid : Array[Bool],
   flat : Array[Bool],
   means : Array[Double],
   means_lo : Array[Double],
   sigmas : Array[Double],
-) -> (Int, Int) {
+) -> (Int32, Int32) {
   // Local means stored relative to block start (for prefix) and block end-1 (for suffix)
   // so 53-bit mantissa precision is preserved even under 1e9+ DC offsets.
   let suf_rel_mean = Array::make(seg_len, 0.0)
@@ -210,8 +211,8 @@ fn compute_segment_welford(
 /// Non-finite values (`NaN`, `±Infinity`) are isolated to the windows overlapping them.
 pub fn SeriesStats::prepare(
   series : Array[Double],
-  window_size : Int,
-  config? : StumpConfig = StumpConfig::default(),
+  window_size : Int32,
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> SeriesStats raise StumpError {
   let n = series.length()
   let profile_len = config.check_series_budget(n, window_size)
@@ -268,47 +269,47 @@ pub fn SeriesStats::prepare(
 }
 
 ///|
-pub fn SeriesStats::series_length(self : SeriesStats) -> Int {
+pub fn SeriesStats::series_length(self : SeriesStats) -> Int32 {
   self.series.length()
 }
 
 ///|
-pub fn SeriesStats::window_size(self : SeriesStats) -> Int {
+pub fn SeriesStats::window_size(self : SeriesStats) -> Int32 {
   self.window_size
 }
 
 ///|
-pub fn SeriesStats::profile_length(self : SeriesStats) -> Int {
+pub fn SeriesStats::profile_length(self : SeriesStats) -> Int32 {
   self.profile_len
 }
 
 ///|
-pub fn SeriesStats::valid_window_count(self : SeriesStats) -> Int {
+pub fn SeriesStats::valid_window_count(self : SeriesStats) -> Int32 {
   self.valid_count
 }
 
 ///|
-pub fn SeriesStats::flat_window_count(self : SeriesStats) -> Int {
+pub fn SeriesStats::flat_window_count(self : SeriesStats) -> Int32 {
   self.flat_count
 }
 
 ///|
-pub fn SeriesStats::is_valid(self : SeriesStats, index : Int) -> Bool {
+pub fn SeriesStats::is_valid(self : SeriesStats, index : Int32) -> Bool {
   self.valid[index]
 }
 
 ///|
-pub fn SeriesStats::is_flat(self : SeriesStats, index : Int) -> Bool {
+pub fn SeriesStats::is_flat(self : SeriesStats, index : Int32) -> Bool {
   self.flat[index]
 }
 
 ///|
-pub fn SeriesStats::mean_at(self : SeriesStats, index : Int) -> Double {
+pub fn SeriesStats::mean_at(self : SeriesStats, index : Int32) -> Double {
   self.means[index]
 }
 
 ///|
-pub fn SeriesStats::sigma_at(self : SeriesStats, index : Int) -> Double {
+pub fn SeriesStats::sigma_at(self : SeriesStats, index : Int32) -> Double {
   self.sigmas[index]
 }
 

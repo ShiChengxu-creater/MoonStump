@@ -1,14 +1,15 @@
 ///|
 /// Per-step report returned after appending one streaming sample to `Stumpi`.
-pub struct StepReport {
-  priv step_count : Int
-  priv profile_length : Int
-  priv latest_distance : Double
-  priv latest_index : Int
-  priv latest_left_distance : Double
-  priv latest_left_index : Int
-  priv evicted_repairs : Int
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct StepReport {
+  step_count : Int32
+  profile_length : Int32
+  latest_distance : Double
+  latest_index : Int32
+  latest_left_distance : Double
+  latest_left_index : Int32
+  evicted_repairs : Int32
+}
 
 ///|
 pub extend StepReport with Eq::{equal, not_equal}
@@ -19,31 +20,32 @@ pub extend StepReport with @debug.Debug::{to_repr}
 ///|
 /// Online incremental Matrix Profile maintainer (`Stumpi`) supporting both
 /// growing history (`egress = false`) and zero-allocation in-place sliding windows (`egress = true`).
-pub struct Stumpi {
-  priv window_size : Int
-  priv exclusion_zone : Int
-  priv egress : Bool
-  priv config : StumpConfig
-  priv mut step_count : Int
-  priv mut evaluated_pairs : Int64
-  priv buffer : Array[Double]
-  priv valid : Array[Bool]
-  priv flat : Array[Bool]
-  priv means : Array[Double]
-  priv means_lo : Array[Double]
-  priv sigmas : Array[Double]
-  priv profile : Array[Double]
-  priv index : Array[Int]
-  priv left_profile : Array[Double]
-  priv left_index : Array[Int]
-  priv right_profile : Array[Double]
-  priv right_index : Array[Int]
-  priv mut tail_cov : Array[Double]
-  priv mut tail_cov_valid : Array[Bool]
-  priv mut tail_cov_scratch : Array[Double]
-  priv mut tail_cov_ok_scratch : Array[Bool]
-  priv needs_repair : Array[Bool]
-} derive(Eq, Debug)
+#derive(Eq, Debug)
+struct Stumpi {
+  window_size : Int32
+  exclusion_zone : Int32
+  egress : Bool
+  config : StumpConfig
+  mut step_count : Int32
+  mut evaluated_pairs : Int64
+  buffer : Array[Double]
+  valid : Array[Bool]
+  flat : Array[Bool]
+  means : Array[Double]
+  means_lo : Array[Double]
+  sigmas : Array[Double]
+  profile : Array[Double]
+  index : Array[Int32]
+  left_profile : Array[Double]
+  left_index : Array[Int32]
+  right_profile : Array[Double]
+  right_index : Array[Int32]
+  mut tail_cov : Array[Double]
+  mut tail_cov_valid : Array[Bool]
+  mut tail_cov_scratch : Array[Double]
+  mut tail_cov_ok_scratch : Array[Bool]
+  needs_repair : Array[Bool]
+}
 
 ///|
 pub extend Stumpi with Eq::{equal, not_equal}
@@ -54,8 +56,8 @@ pub extend Stumpi with @debug.Debug::{to_repr}
 ///|
 fn single_window_stats(
   buf : Array[Double],
-  start : Int,
-  m : Int,
+  start : Int32,
+  m : Int32,
   sigma_threshold : Double,
 ) -> (Bool, Bool, Double, Double, Double) {
   let anchor = buf[start]
@@ -94,8 +96,8 @@ fn single_window_stats(
 ///|
 fn incoming_tail_stats_scaled(
   buf : Array[Double],
-  start : Int,
-  m : Int,
+  start : Int32,
+  m : Int32,
   new_value : Double,
   sigma_threshold : Double,
 ) -> (Bool, Bool, Double, Double, Double) {
@@ -146,8 +148,8 @@ fn incoming_tail_stats_scaled(
 /// Compute stats for the incoming tail window `[buf[start .. start+m-2], new_value]` without mutating `buf`.
 fn incoming_tail_stats(
   buf : Array[Double],
-  start : Int,
-  m : Int,
+  start : Int32,
+  m : Int32,
   new_value : Double,
   sigma_threshold : Double,
 ) -> (Bool, Bool, Double, Double, Double) {
@@ -193,12 +195,12 @@ fn incoming_tail_stats(
 ///|
 fn sync_global_slot(
   profile : Array[Double],
-  index : Array[Int],
+  index : Array[Int32],
   left_profile : Array[Double],
-  left_index : Array[Int],
+  left_index : Array[Int32],
   right_profile : Array[Double],
-  right_index : Array[Int],
-  u : Int,
+  right_index : Array[Int32],
+  u : Int32,
 ) -> Unit {
   let ld = left_profile[u]
   let li = left_index[u]
@@ -225,9 +227,9 @@ fn window_pair_distance(
   means : Array[Double],
   means_lo : Array[Double],
   sigmas : Array[Double],
-  i : Int,
-  j : Int,
-  m : Int,
+  i : Int32,
+  j : Int32,
+  m : Int32,
   m_f : Double,
   sqrt_m : Double,
 ) -> Double {
@@ -257,9 +259,9 @@ fn window_pair_distance(
 /// Initialize an online streaming Matrix Profile from a warm-up time series.
 pub fn Stumpi::new(
   initial_series : Array[Double],
-  window_size : Int,
-  egress? : Bool = false,
-  config? : StumpConfig = StumpConfig::default(),
+  window_size : Int32,
+  egress~ : Bool = false,
+  config~ : StumpConfig = StumpConfig::default(),
 ) -> Stumpi raise StumpError {
   let l = config.check_series_budget(initial_series.length(), window_size)
   if l > config.history_window_limit() {
@@ -350,12 +352,12 @@ pub fn Stumpi::update(
   }
   let cand_eval = if self.egress {
     if old_l - 1 > ez {
-      Int64::from_int(old_l - 1 - ez)
+      (old_l - 1 - ez).to_int64()
     } else {
       0L
     }
   } else if old_l > ez {
-    Int64::from_int(old_l - ez)
+    (old_l - ez).to_int64()
   } else {
     0L
   }
@@ -838,7 +840,7 @@ pub fn Stumpi::buffer(self : Stumpi) -> Array[Double] {
 }
 
 ///|
-pub fn Stumpi::window_size(self : Stumpi) -> Int {
+pub fn Stumpi::window_size(self : Stumpi) -> Int32 {
   self.window_size
 }
 
@@ -848,17 +850,17 @@ pub fn Stumpi::egress(self : Stumpi) -> Bool {
 }
 
 ///|
-pub fn Stumpi::step_count(self : Stumpi) -> Int {
+pub fn Stumpi::step_count(self : Stumpi) -> Int32 {
   self.step_count
 }
 
 ///|
-pub fn StepReport::step_count(self : StepReport) -> Int {
+pub fn StepReport::step_count(self : StepReport) -> Int32 {
   self.step_count
 }
 
 ///|
-pub fn StepReport::profile_length(self : StepReport) -> Int {
+pub fn StepReport::profile_length(self : StepReport) -> Int32 {
   self.profile_length
 }
 
@@ -868,7 +870,7 @@ pub fn StepReport::latest_distance(self : StepReport) -> Double {
 }
 
 ///|
-pub fn StepReport::latest_index(self : StepReport) -> Int {
+pub fn StepReport::latest_index(self : StepReport) -> Int32 {
   self.latest_index
 }
 
@@ -878,11 +880,11 @@ pub fn StepReport::latest_left_distance(self : StepReport) -> Double {
 }
 
 ///|
-pub fn StepReport::latest_left_index(self : StepReport) -> Int {
+pub fn StepReport::latest_left_index(self : StepReport) -> Int32 {
   self.latest_left_index
 }
 
 ///|
-pub fn StepReport::evicted_repairs(self : StepReport) -> Int {
+pub fn StepReport::evicted_repairs(self : StepReport) -> Int32 {
   self.evicted_repairs
 }

@@ -23,7 +23,7 @@ fn SeededRng::next_unit(self : SeededRng) -> Double {
 ///|
 fn make_pathology_series(
   seed : UInt64,
-  len : Int,
+  len : Int32,
   dc_offset : Double,
 ) -> Array[Double] {
   let rng = SeededRng::new(seed)
@@ -75,7 +75,7 @@ fn make_pathology_series(
 ///|
 fn audit_self_join_against_mass(
   ts : Array[Double],
-  m : Int,
+  m : Int32,
   cfg : @moonstump.StumpConfig,
 ) -> Unit raise {
   let mp = @moonstump.stump(ts, m, config=cfg)
@@ -161,7 +161,7 @@ fn audit_self_join_against_mass(
 
 ///|
 test "seeded mixed-pathology self-join matches direct MASS across 4 seeds and DC offsets" {
-  let cases : Array[(UInt64, Int, Int, Double)] = [
+  let cases : Array[(UInt64, Int32, Int32, Double)] = [
     (101UL, 52, 4, 0.0),
     (202UL, 64, 5, 1.0e8),
     (303UL, 58, 7, -5.0e7),
